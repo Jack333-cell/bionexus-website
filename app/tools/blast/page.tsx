@@ -216,7 +216,7 @@ export default function BlastPage() {
                 {res.hits.map((h, i) => (
                   <details key={h.accession + i} className="paper">
                     <summary>
-                      <b>{i + 1}. {h.title}</b>
+                      <b>{i + 1}. {h.title}{h.organism && !h.title.includes(h.organism) ? <span style={{ fontWeight: 400 }}> — <i>{h.organism}</i></span> : null}</b>
                       <div className="small">
                         E {fmtE(h.evalue)} · identity {h.identity_pct}% · query cover {h.query_cover_pct}% · bits {h.bit_score}
                       </div>
