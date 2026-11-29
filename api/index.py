@@ -1,0 +1,271 @@
+"""BioNexus API (FastAPI) — served at /api/py/* on bionexus.co.ke.
+
+Every number comes from validated scientific software (Biopython, NCBI). The AI endpoints
+only explain results that this server has just recomputed itself, so a client can never
+feed the AI altered numbers.
+"""
+from __future__ import annotations
+
+import io
+import os
+import sys
+from dataclasses import asdict
+from typing import Literal
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "_lib"))
+
+import Bio  # noqa: E402
+from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
+from fastapi.responses import JSONResponse, Response  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from bionexus import __version__, ai, dna, limits, ncbi, protein, report  # noqa: E402
+
+ncbi.configure()
+
+app = FastAPI(title="BioNexus API", version=__version__, docs_url="/api/py/docs",
+              openapi_url="/api/py/openapi.json")
+
+MAX_TEXT = 600_000
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, message: str, details: str = ""):
+        self.status, self.message, self.details = status, message, details
+
+
+@app.exception_handler(ApiError)
+async def _api_error(_: Request, e: ApiError):
+    return JSONResponse({"error": e.message, "details": e.details}, status_code=e.status)
+
+
+def _visitor(req: Request) -> str:
+    fwd = req.headers.get("x-forwarded-for", "")
+    ip = fwd.split(",")[0].strip() or (req.client.host if req.client else None)
+    return limits.visitor_key(ip)
+
+
+def _consume(kind: str, req: Request) -> int:
+    try:
+        return limits.consume(kind, _visitor(req))
+    except limits.LimitReached as e:
+        raise ApiError(429, str(e)) from e
+
+
+def _pick(records: list[tuple[str, str]], record_id: str | None) -> tuple[str, str]:
+    if record_id:
+        for rid, seq in records:
+            if rid == record_id:
+                return rid, seq
+    return records[0]
+
+
+# ---------------------------------------------------------------- health
+@app.get("/api/py/health")
+def health(req: Request):
+    return {
+        "ok": True,
+        "version": __version__,
+        "biopython": Bio.__version__,
+        "ai_available": ai.available(),
+        "ai_remaining": limits.remaining("ai", _visitor(req)),
+    }
+
+
+# ---------------------------------------------------------------- DNA
+class DnaIn(BaseModel):
+    text: str = Field(max_length=MAX_TEXT)
+    min_orf: int = Field(30, ge=10, le=1000)
+    table: Literal[1, 2, 3, 4, 5, 11] = 1
+    window: int = Field(100, ge=10, le=5000)
+    record_id: str | None = None
+
+
+def _dna(body: DnaIn):
+    try:
+        records = dna.parse_input(body.text)
+    except dna.SequenceError as e:
+        raise ApiError(400, str(e)) from e
+    rid, seq = _pick(records, body.record_id)
+    return records, dna.analyse(rid, seq, body.min_orf, body.table)
+
+
+@app.post("/api/py/dna")
+def dna_analyse(body: DnaIn):
+    records, r = _dna(body)
+    xs, ys = dna.gc_window(r.sequence, body.window)
+    out = asdict(r)
+    out.pop("sequence")
+    out["orfs"] = out["orfs"][:200]
+    out["orf_count"] = len(r.orfs)
+    out["gc_window"] = {"x": xs, "y": ys, "window": body.window}
+    out["records"] = [rid for rid, _ in records][:500]
+    out["label"] = "computed"
+    return out
+
+
+class AccessionIn(BaseModel):
+    accession: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9_.]+$")
+
+
+@app.post("/api/py/dna/fetch")
+def dna_fetch(body: AccessionIn, req: Request):
+    _consume("ncbi", req)
+    try:
+        rid, desc, seq = ncbi.fetch_sequence(body.accession)
+    except Exception as e:
+        raise ApiError(404, f"Could not fetch {body.accession} from NCBI Nucleotide.", str(e)[:300]) from e
+    if len(seq) > dna.MAX_LENGTH:
+        raise ApiError(400, f"{rid} is {len(seq):,} nt — longer than the {dna.MAX_LENGTH:,} nt limit.")
+    return {"id": rid, "description": desc, "fasta": f">{desc}\n{seq}", "length": len(seq), "label": "database"}
+
+
+# ---------------------------------------------------------------- protein
+class ProteinIn(BaseModel):
+    text: str = Field(max_length=MAX_TEXT)
+    window: int = Field(9, ge=3, le=31)
+    record_id: str | None = None
+
+
+def _protein(body: ProteinIn):
+    try:
+        records = protein.parse_input(body.text)
+        rid, seq = _pick(records, body.record_id)
+        return records, protein.analyse(rid, seq)
+    except protein.ProteinError as e:
+        raise ApiError(400, str(e)) from e
+
+
+@app.post("/api/py/protein")
+def protein_analyse(body: ProteinIn):
+    records, r = _protein(body)
+    out = asdict(r)
+    out.pop("sequence")
+    out["hydropathy"] = None
+    if r.length >= body.window:
+        xs, ys = protein.hydropathy(r.sequence, body.window)
+        out["hydropathy"] = {"x": xs, "y": ys, "window": body.window}
+    out["records"] = [rid for rid, _ in records][:500]
+    out["label"] = "computed"
+    return out
+
+
+# ---------------------------------------------------------------- PubMed
+@app.get("/api/py/pubmed")
+def pubmed(q: str, req: Request, n: int = 10, sort: Literal["relevance", "pub_date"] = "relevance"):
+    q = q.strip()[:300]
+    if len(q) < 2:
+        raise ApiError(400, "Type a search term.")
+    _consume("ncbi", req)
+    try:
+        papers = ncbi.fetch_papers(ncbi.search_pubmed(q, max(1, min(n, 30)), sort))
+    except Exception as e:
+        raise ApiError(502, "PubMed didn't respond. Please try again.", str(e)[:300]) from e
+    return {"papers": [{**asdict(p), "url": p.url} for p in papers], "label": "database"}
+
+
+# ---------------------------------------------------------------- AI
+def _ai_call(fn, req: Request, *args):
+    if not ai.available():
+        raise ApiError(503, "AI explanations are not configured on this server.")
+    remaining = _consume("ai", req)
+    try:
+        resp = fn(*args)
+    except ai.AIUnavailable as e:
+        raise ApiError(503, str(e), getattr(e, "details", "")[:1500]) from e
+    return {"text": resp.text, "model": resp.model, "provider": resp.provider,
+            "remaining": remaining, "label": "ai"}
+
+
+class ExplainIn(BaseModel):
+    kind: Literal["dna", "protein"]
+    text: str = Field(max_length=MAX_TEXT)
+    record_id: str | None = None
+    min_orf: int = Field(30, ge=10, le=1000)
+    table: Literal[1, 2, 3, 4, 5, 11] = 1
+    context: str = Field("", max_length=500)
+
+
+@app.post("/api/py/explain")
+def explain(body: ExplainIn, req: Request):
+    # Recompute server-side: the AI only ever sees numbers this server produced.
+    if body.kind == "dna":
+        _, r = _dna(DnaIn(text=body.text, min_orf=body.min_orf, table=body.table, record_id=body.record_id))
+        summary, kind = dna.summary_for_ai(r), "DNA sequence analysis"
+    else:
+        _, r = _protein(ProteinIn(text=body.text, record_id=body.record_id))
+        summary, kind = protein.summary_for_ai(r), "protein physicochemical analysis"
+    return _ai_call(ai.explain_results, req, kind, summary, body.context)
+
+
+class ChatMsg(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=8000)
+
+
+class ChatIn(BaseModel):
+    messages: list[ChatMsg] = Field(min_length=1, max_length=20)
+
+
+@app.post("/api/py/chat")
+def chat(body: ChatIn, req: Request):
+    *history, last = body.messages
+    if last.role != "user":
+        raise ApiError(400, "The last message must be from the user.")
+    return _ai_call(ai.ask, req, last.content, [m.model_dump() for m in history[-10:]])
+
+
+class SummariseIn(BaseModel):
+    title: str = Field(max_length=500)
+    text: str = Field(min_length=50, max_length=200_000)
+
+
+@app.post("/api/py/summarise")
+def summarise(body: SummariseIn, req: Request):
+    return _ai_call(ai.summarise_paper, req, body.title, body.text)
+
+
+@app.post("/api/py/pdf-text")
+async def pdf_text(file: UploadFile = File(...)):
+    data = await file.read()
+    if len(data) > 4_000_000:
+        raise ApiError(413, "Please upload a PDF under 4 MB.")
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(data))
+        text = "\n".join((p.extract_text() or "") for p in reader.pages)
+        title = (reader.metadata.title if reader.metadata and reader.metadata.title else file.filename) or "Uploaded paper"
+    except Exception as e:
+        raise ApiError(400, "Could not read this PDF.", str(e)[:300]) from e
+    if len(text.strip()) < 200:
+        raise ApiError(400, "Very little text could be extracted — it may be a scanned PDF.")
+    return {"title": str(title)[:300], "text": text[:200_000], "pages": len(reader.pages), "chars": len(text)}
+
+
+# ---------------------------------------------------------------- reports
+class ReportItemIn(BaseModel):
+    title: str = Field(max_length=300)
+    kind: str = Field(max_length=80)
+    computed: str = Field("", max_length=50_000)
+    software: str = Field("", max_length=200)
+    ai_text: str = Field("", max_length=50_000)
+    ai_model: str = Field("", max_length=200)
+    sources: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ReportIn(BaseModel):
+    title: str = Field("BioNexus analysis report", max_length=200)
+    author: str = Field("", max_length=200)
+    format: Literal["pdf", "md"] = "pdf"
+    items: list[ReportItemIn] = Field(min_length=1, max_length=50)
+
+
+@app.post("/api/py/report")
+def build_report(body: ReportIn):
+    items = [report.ReportItem(**i.model_dump()) for i in body.items]
+    md = report.to_markdown(items, body.title, body.author)
+    if body.format == "md":
+        return Response(md, media_type="text/markdown",
+                        headers={"Content-Disposition": 'attachment; filename="bionexus_report.md"'})
+    return Response(report.to_pdf(md), media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="bionexus_report.pdf"'})

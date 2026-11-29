@@ -9,3 +9,6 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 .vercel
+__pycache__/
+*.pyc
+.pytest_cache/

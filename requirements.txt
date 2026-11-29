@@ -1,0 +1,7 @@
+fastapi>=0.115
+python-multipart>=0.0.9
+biopython>=1.85
+requests>=2.32
+google-genai>=2.0
+fpdf2>=2.8
+pypdf>=5.0
