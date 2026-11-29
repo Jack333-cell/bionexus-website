@@ -56,8 +56,8 @@ export const features: Feature[] = [
     title: "BLAST integration",
     summary: "Search for sequence similarity against NCBI databases and read the hits in plain language.",
     detail:
-      "Submits nucleotide or protein queries (blastn, blastp, blastx, tblastn) to NCBI BLAST against core_nt, RefSeq, Swiss-Prot, PDB or nr, then shows hits with E-values, identity, query coverage and alignments. Download the hits as CSV; the AI layer explains what the hits mean without changing the numbers.",
-    engine: "NCBI BLAST URL API + Biopython NCBIXML",
+      "Runs blastn, blastp, blastx or tblastn (NCBI BLAST+) against UniProtKB/Swiss-Prot, UniRef90, PDB, AlphaFold DB and ENA nucleotide collections via EMBL-EBI, or NCBI core_nt and nr in NCBI's own queue. Shows hits with E-values, identity, query coverage and alignments; download them as CSV. The AI layer explains what the hits mean without changing the numbers.",
+    engine: "NCBI BLAST+ via EMBL-EBI Job Dispatcher / NCBI URL API",
     labels: ["data", "ai"],
     status: "Live",
     icon: "search",
@@ -132,7 +132,7 @@ export const audience = [
 export const stack = [
   { role: "Language", tool: "Python" },
   { role: "AI explanations", tool: "Gemini · Groq" },
-  { role: "Biological databases", tool: "NCBI · PubMed · BLAST" },
+  { role: "Biological databases", tool: "NCBI · PubMed · EMBL-EBI · UniProt" },
   { role: "Sequence analysis", tool: "Biopython" },
   { role: "Analysis tools", tool: "FastAPI · Biopython · SciPy" },
   { role: "Website", tool: "Next.js" },

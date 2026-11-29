@@ -133,3 +133,13 @@ def test_expression_scipy_matches_manual_welch():
     expected = stats.ttest_ind([5, 6, 8], [1, 2, 3], equal_var=False).pvalue
     assert abs(c["p"][i] - expected) / expected < 1e-3
     assert c["log2fc"][i] == round(np.mean([5, 6, 8]) - np.mean([1, 2, 3]), 3)
+
+
+def test_blast_options_and_validation():
+    o = client.get("/api/py/blast/options").json()
+    assert o["blastp"]["default"] == "ebi:uniprotkb_swissprot" and o["blastn"]["query"] == "dna"
+    bad = client.post("/api/py/blast", json={"text": "MKTAYIAKQRQISFVKSHFSRQ", "program": "blastn", "database": "ebi:em_cds_std_hum"})
+    assert bad.status_code == 400 and "nucleotide" in bad.json()["error"].lower()
+    wrongdb = client.post("/api/py/blast", json={"text": "MKTAYIAKQRQISFVKSHFSRQ", "program": "blastp", "database": "ebi:em_std_hum"})
+    assert wrongdb.status_code == 400
+    assert client.get("/api/py/blast/not-a-job!").status_code in (400, 404)

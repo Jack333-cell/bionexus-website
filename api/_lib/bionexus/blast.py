@@ -1,4 +1,7 @@
-"""NCBI BLAST via the URL API (submit -> poll -> fetch), parsed with Biopython.
+"""BLAST searches: NCBI BLAST+ run by EMBL-EBI (default, fast) or NCBI's own BLAST URL API.
+
+EMBL-EBI Job Dispatcher runs the same NCBI BLAST+ programs; it is used by default because
+NCBI deprioritises searches from shared cloud IP addresses such as BioNexus's host.
 
 NCBI usage rules followed here:
   * contact the server at most once every 10 seconds (enforced per server instance),
@@ -24,16 +27,49 @@ POLL_GAP = 60.0      # seconds between status checks for one RID
 HITLIST = 50
 MAX_QUERY = 20_000   # characters; longer queries belong in stand-alone BLAST+
 
+EBI_URL = "https://www.ebi.ac.uk/Tools/services/rest/ncbiblast"
+
+# program: (query type, {database id: label}). "ebi:" = EMBL-EBI, "ncbi:" = NCBI.
 PROGRAMS = {
-    # program: (query type, {database: label})
-    "blastn": ("dna", {"core_nt": "Core nucleotide (core_nt)", "refseq_rna": "RefSeq RNA",
-                       "refseq_genomes": "RefSeq genomes"}),
-    "blastp": ("protein", {"swissprot": "UniProtKB/Swiss-Prot", "refseq_protein": "RefSeq proteins",
-                           "nr": "Non-redundant proteins (nr — slower)", "pdb": "Protein Data Bank (PDB)"}),
-    "blastx": ("dna", {"swissprot": "UniProtKB/Swiss-Prot", "refseq_protein": "RefSeq proteins",
-                       "nr": "Non-redundant proteins (nr — slower)"}),
-    "tblastn": ("protein", {"core_nt": "Core nucleotide (core_nt)", "refseq_rna": "RefSeq RNA"}),
+    "blastn": ("dna", {
+        "ebi:em_cds_std_hum": "Human coding sequences — ENA (fast)",
+        "ebi:em_std_hum": "Human sequences — ENA (2–4 min)",
+        "ebi:em_std_mus": "Mouse sequences — ENA",
+        "ebi:em_std_pro": "Prokaryote sequences — ENA",
+        "ebi:em_std_pln": "Plant sequences — ENA",
+        "ebi:em_std_fun": "Fungi sequences — ENA",
+        "ebi:em_std_vrl": "Viral sequences — ENA (slow)",
+        "ncbi:core_nt": "NCBI core_nt — all organisms (NCBI queue, can be very slow)",
+        "ncbi:refseq_rna": "NCBI RefSeq RNA (NCBI queue, can be very slow)",
+    }),
+    "blastp": ("protein", {
+        "ebi:uniprotkb_swissprot": "UniProtKB/Swiss-Prot — reviewed (fast)",
+        "ebi:uniprotkb_human": "UniProtKB human proteins",
+        "ebi:uniref90": "UniRef90 clusters (broad coverage)",
+        "ebi:pdb": "PDB protein structures",
+        "ebi:afdb": "AlphaFold DB predicted structures",
+        "ncbi:nr": "NCBI nr (NCBI queue, can be very slow)",
+    }),
+    "blastx": ("dna", {
+        "ebi:uniprotkb_swissprot": "UniProtKB/Swiss-Prot — reviewed (fast)",
+        "ebi:uniprotkb_human": "UniProtKB human proteins",
+        "ebi:uniref90": "UniRef90 clusters (broad coverage)",
+        "ebi:pdb": "PDB protein structures",
+    }),
+    "tblastn": ("protein", {
+        "ebi:em_cds_std_hum": "Human coding sequences — ENA (fast)",
+        "ebi:em_std_hum": "Human sequences — ENA (2–4 min)",
+        "ebi:em_std_pro": "Prokaryote sequences — ENA",
+        "ebi:em_std_vrl": "Viral sequences — ENA (slow)",
+    }),
 }
+DEFAULT_DB = {p: next(iter(dbs)) for p, (_, dbs) in PROGRAMS.items()}
+EBI_JOB_RE = r"^ncbiblast-[A-Za-z0-9-]{10,80}$"
+
+
+def is_ebi(job: str) -> bool:
+    return job.startswith("ncbiblast-")
+
 
 _lock = threading.Lock()
 _last_contact = 0.0
@@ -113,6 +149,10 @@ def submit(program: str, database: str, text: str, expect: float = 0.05, megabla
     if database not in dbs:
         raise BlastError(f"{database} is not available for {program}.")
     query = clean_query(text, qtype)
+    provider, db = database.split(":", 1)
+    if provider == "ebi":
+        return _submit_ebi(program, qtype, db, query, expect)
+    database = db
     data = {
         "CMD": "Put", "PROGRAM": program, "DATABASE": database, "QUERY": query,
         "EXPECT": str(expect), "HITLIST_SIZE": str(HITLIST), "FORMAT_TYPE": "XML",
@@ -128,8 +168,79 @@ def submit(program: str, database: str, text: str, expect: float = 0.05, megabla
         raise BlastError("NCBI did not accept the search." + (f" {re.sub('<[^>]+>', '', msg.group(1)).strip()}" if msg else ""))
     rid_s = rid.group(1)
     _last_poll[rid_s] = time.time()
-    return {"rid": rid_s, "wait": max(15, min(int(rtoe.group(1)) if rtoe else 30, 120)),
+    return {"rid": rid_s, "wait": max(15, min(int(rtoe.group(1)) if rtoe else 30, 120)), "provider": "ncbi",
             "program": program, "database": database, "query_length": len(query.split("\n", 1)[1])}
+
+
+# ---------------------------------------------------------------- EMBL-EBI
+EBI_EXPECT = ["1e-200", "1e-100", "1e-50", "1e-10", "1e-5", "1e-4", "1e-3", "1e-2", "1e-1", "1.0", "10", "100", "1000"]
+
+
+def ebi_expect(expect: float) -> str:
+    """EMBL-EBI accepts fixed E-value steps: use the smallest step that is at least the requested value."""
+    for v in EBI_EXPECT:
+        if float(v) >= expect * (1 - 1e-9):
+            return v
+    return EBI_EXPECT[-1]
+
+
+def _submit_ebi(program: str, qtype: str, db: str, query: str, expect: float) -> dict:
+    data = {"email": _email(), "program": program, "stype": "dna" if qtype == "dna" else "protein",
+            "database": db, "sequence": query, "exp": ebi_expect(expect), "alignments": str(HITLIST), "scores": str(HITLIST),
+            "title": "BioNexus"}
+    r = requests.post(f"{EBI_URL}/run", data=data, headers={"Accept": "text/plain"}, timeout=40)
+    if r.status_code != 200 or not re.match(EBI_JOB_RE, r.text.strip()):
+        msg = re.sub("<[^>]+>", " ", r.text)[:300].strip()
+        raise BlastError(f"EMBL-EBI did not accept the search. {msg}")
+    return {"rid": r.text.strip(), "wait": 5, "provider": "ebi", "program": program, "database": db,
+            "expect_used": float(data["exp"]),
+            "query_length": len(query.split("\n", 1)[1])}
+
+
+def status_ebi(job: str) -> str:
+    """RUNNING, QUEUED, FINISHED, ERROR, FAILURE or NOT_FOUND."""
+    r = requests.get(f"{EBI_URL}/status/{job}", headers={"Accept": "text/plain"}, timeout=20)
+    return r.text.strip() or "NOT_FOUND"
+
+
+def fetch_ebi(job: str) -> dict:
+    r = requests.get(f"{EBI_URL}/result/{job}/json", timeout=40)
+    r.raise_for_status()
+    d = r.json()
+    qlen = d.get("query_len") or 1
+    hits = []
+    for h in d.get("hits", [])[:HITLIST]:
+        hsps = h.get("hit_hsps") or []
+        if not hsps:
+            continue
+        hsp = hsps[0]
+        covered = sum(abs(x["hsp_query_to"] - x["hsp_query_from"]) + 1 for x in hsps)
+        hits.append({
+            "accession": h.get("hit_acc", ""),
+            "title": re.sub(r"\s+OS=.*$", "", h.get("hit_desc") or h.get("hit_def") or "")[:200],
+            "organism": h.get("hit_os") or h.get("hit_uni_os") or "",
+            "url": h.get("hit_url", ""),
+            "length": h.get("hit_len", 0),
+            "evalue": float(hsp["hsp_expect"]),
+            "bit_score": round(float(hsp["hsp_bit_score"]), 1),
+            "identity_pct": round(float(hsp["hsp_identity"]), 2),
+            "positives_pct": round(float(hsp.get("hsp_positive") or hsp["hsp_identity"]), 2),
+            "gaps": hsp.get("hsp_gaps") or 0,
+            "align_length": hsp["hsp_align_len"],
+            "query_cover_pct": round(min(100.0, 100 * covered / qlen), 1),
+            "query_range": [hsp["hsp_query_from"], hsp["hsp_query_to"]],
+            "subject_range": [hsp["hsp_hit_from"], hsp["hsp_hit_to"]],
+            "alignment": {"query": hsp.get("hsp_qseq", "")[:120], "match": hsp.get("hsp_mseq", "")[:120],
+                          "subject": hsp.get("hsp_hseq", "")[:120]},
+        })
+    dbs = ", ".join(x.get("name", "") for x in d.get("dbs", [])) or d.get("database", "")
+    return {
+        "rid": job, "provider": "ebi", "program": d.get("program", ""), "version": d.get("version", "BLAST+"),
+        "database": dbs, "query_id": d.get("query_def", ""), "query_def": d.get("query_def", ""),
+        "query_length": qlen, "hits": hits, "hit_count": len(hits),
+        "ncbi_url": f"https://www.ebi.ac.uk/jdispatcher/sss/ncbiblast/summary?jobId={job}",
+        "label": "database",
+    }
 
 
 def status(rid: str) -> str:
@@ -165,6 +276,7 @@ def parse(rec, rid: str) -> dict:
         hits.append({
             "accession": aln.accession,
             "title": title[:200],
+            "url": "",
             "organism": org.group(1) if org else "",
             "length": aln.length,
             "evalue": hsp.expect,
@@ -179,7 +291,7 @@ def parse(rec, rid: str) -> dict:
             "alignment": {"query": hsp.query[:120], "match": hsp.match[:120], "subject": hsp.sbjct[:120]},
         })
     return {
-        "rid": rid, "program": rec.application.lower(), "version": rec.version,
+        "rid": rid, "provider": "ncbi", "program": rec.application.lower(), "version": rec.version,
         "database": rec.database, "query_id": rec.query_id, "query_def": rec.query,
         "query_length": rec.query_length, "hits": hits, "hit_count": len(hits),
         "ncbi_url": f"https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID={rid}",
@@ -188,7 +300,7 @@ def parse(rec, rid: str) -> dict:
 
 
 def summary_for_ai(res: dict, top: int = 10) -> str:
-    lines = [f"{res['version']} search of {res['database']} with a {res['query_length']}-letter query "
+    lines = [f"{res['version']} ({'run by EMBL-EBI' if res.get('provider') == 'ebi' else 'NCBI'}) search of {res['database']} with a {res['query_length']}-letter query "
              f"({res['query_def'][:80]}). {res['hit_count']} hits returned."]
     for i, h in enumerate(res["hits"][:top], 1):
         lines.append(f"{i}. {h['accession']} {h['title'][:110]} | E-value {h['evalue']:.2g} | "

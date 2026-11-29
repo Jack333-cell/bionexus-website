@@ -188,18 +188,18 @@ def visualise(body: VizIn):
 class BlastIn(BaseModel):
     text: str = Field(max_length=MAX_TEXT)
     program: Literal["blastn", "blastp", "blastx", "tblastn"] = "blastn"
-    database: str = Field("core_nt", max_length=40)
+    database: str = Field("ebi:em_cds_std_hum", max_length=60)
     expect: float = Field(0.05, gt=0, le=1000)
     megablast: bool = True
 
 
-RID_RE = r"^[A-Z0-9]{6,20}$"
+RID_RE = r"^([A-Z0-9]{6,20}|ncbiblast-[A-Za-z0-9-]{10,80})$"
 _blast_cache: dict[str, dict] = {}
 
 
 @app.get("/api/py/blast/options")
 def blast_options():
-    return {p: {"query": q, "databases": dbs} for p, (q, dbs) in blast.PROGRAMS.items()}
+    return {p: {"query": q, "databases": dbs, "default": blast.DEFAULT_DB[p]} for p, (q, dbs) in blast.PROGRAMS.items()}
 
 
 @app.post("/api/py/blast")
@@ -210,19 +210,19 @@ def blast_submit(body: BlastIn, req: Request):
             raise blast.BlastError(f"{body.database} is not available for {body.program}.")
     except blast.BlastError as e:
         raise ApiError(400, str(e)) from e
-    _consume("blast", req)
+    _consume("blast_ncbi" if body.database.startswith("ncbi:") else "blast", req)
     try:
         return blast.submit(body.program, body.database, body.text, body.expect, body.megablast)
     except blast.BlastError as e:
         raise ApiError(502, str(e)) from e
     except Exception as e:  # noqa: BLE001
-        raise ApiError(502, "Could not reach NCBI BLAST. Please try again in a minute.", str(e)[:300]) from e
+        raise ApiError(502, "Could not reach the BLAST service. Please try again in a minute.", str(e)[:300]) from e
 
 
 def _blast_result(rid: str) -> dict:
     if rid in _blast_cache:
         return _blast_cache[rid]
-    res = blast.fetch(rid)
+    res = blast.fetch_ebi(rid) if blast.is_ebi(rid) else blast.fetch(rid)
     _blast_cache[rid] = res
     if len(_blast_cache) > 200:
         _blast_cache.pop(next(iter(_blast_cache)))
@@ -235,6 +235,19 @@ def blast_check(rid: str):
         raise ApiError(400, "That doesn't look like a BLAST request ID.")
     if rid in _blast_cache:
         return {"status": "READY", **_blast_cache[rid]}
+    if blast.is_ebi(rid):
+        try:
+            st = blast.status_ebi(rid)
+        except Exception as e:  # noqa: BLE001
+            raise ApiError(502, "Could not reach EMBL-EBI to check the search.", str(e)[:300]) from e
+        if st in ("RUNNING", "QUEUED"):
+            return {"status": "WAITING", "wait": 5}
+        if st != "FINISHED":
+            raise ApiError(410, f"The search ended with status {st} at EMBL-EBI (jobs are kept 7 days). Please run it again.")
+        try:
+            return {"status": "READY", **_blast_result(rid)}
+        except Exception as e:  # noqa: BLE001
+            raise ApiError(502, "Could not download the BLAST results from EMBL-EBI.", str(e)[:300]) from e
     try:
         st = blast.status(rid)
     except blast.NotReady as e:

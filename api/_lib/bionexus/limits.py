@@ -33,14 +33,14 @@ class LimitReached(RuntimeError):
 def _per_hour(kind: str) -> int:
     if kind == "ai":
         return _limit("AI_LIMIT_PER_HOUR", 20)
-    if kind == "blast":
+    if kind in ("blast", "blast_ncbi"):
         return _limit("BLAST_LIMIT_PER_HOUR", 10)
     if kind == "expression":
         return _limit("EXPRESSION_LIMIT_PER_HOUR", 30)
     return _limit("NCBI_LIMIT_PER_HOUR", 60)
 
 
-_LABELS = {"ai": "AI requests", "blast": "BLAST searches", "expression": "expression analyses"}
+_LABELS = {"ai": "AI requests", "blast": "BLAST searches", "blast_ncbi": "NCBI-queue BLAST searches", "expression": "expression analyses"}
 DAY = 86400
 
 
@@ -66,14 +66,14 @@ def consume(kind: str, visitor: str, now: float | None = None) -> int:
             raise LimitReached(
                 f"You've reached the beta limit of {per} {label} per hour. Please try again in about "
                 f"{max(1, wait // 60)} minutes. Computed analyses keep working.", wait)
-        if kind == "blast":
+        if kind == "blast_ncbi":
             # NCBI may slow down sources that send more than ~100 searches a day; all visitors share this server.
             d = _hits["blast:__day__"]
             while d and now - d[0] >= DAY:
                 d.popleft()
             if len(d) >= _limit("BLAST_GLOBAL_PER_DAY", 80):
-                raise LimitReached("Today's shared allowance of BLAST searches is used up. Please try again tomorrow, "
-                                   "or run BLAST directly at blast.ncbi.nlm.nih.gov.", 3600)
+                raise LimitReached("Today's shared allowance of NCBI-queue BLAST searches is used up. Choose an EMBL-EBI "
+                                   "database, try tomorrow, or run BLAST at blast.ncbi.nlm.nih.gov.", 3600)
             d.append(now)
         if kind == "ai":
             g = _hits["ai:__global__"]
