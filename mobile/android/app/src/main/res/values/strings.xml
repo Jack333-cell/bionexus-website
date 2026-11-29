@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BioNexus</string>
+    <string name="title_activity_main">BioNexus</string>
+    <string name="package_name">ke.co.bionexus.app</string>
+    <string name="custom_url_scheme">ke.co.bionexus.app</string>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "name": "bionexus-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BioNexus Android app (Capacitor shell for bionexus.co.ke/tools)",
+  "scripts": {
+    "sync": "cap sync android",
+    "bundle": "cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  }
+}

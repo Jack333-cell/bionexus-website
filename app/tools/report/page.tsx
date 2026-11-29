@@ -21,9 +21,23 @@ export default function ReportPage() {
       const blob = await api<Blob>("report", {
         json: { title, author, format, items: items.map(({ id: _id, ...rest }) => rest) },
       });
+      const fileName = `bionexus_report.${format}`;
+      const appBridge = (window as unknown as { BioNexusDownloads?: { save: (d: string, n: string, m: string) => void } }).BioNexusDownloads;
+      if (appBridge) {
+        // Inside the BioNexus Android app: hand the file to the app, which saves it to Downloads.
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onloadend = () => resolve(String(fr.result));
+          fr.onerror = () => reject(new Error("Could not read the report file"));
+          fr.readAsDataURL(blob);
+        });
+        appBridge.save(dataUrl, fileName, blob.type || "application/octet-stream");
+        setBusy("");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `bionexus_report.${format}`; a.click();
+      a.href = url; a.download = fileName; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (e) { setErr(e as Error); }
     setBusy("");

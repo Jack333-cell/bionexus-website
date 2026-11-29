@@ -1,4 +1,4 @@
 {
   "rewrites": [{ "source": "/api/py/:path*", "destination": "/api/index" }],
-  "functions": { "api/index.py": { "maxDuration": 60, "excludeFiles": "{tests_api/**,android/**,node_modules/**,.next/**}" } }
+  "functions": { "api/index.py": { "maxDuration": 60, "excludeFiles": "{tests_api/**,android/**,mobile/**,node_modules/**,.next/**}" } }
 }

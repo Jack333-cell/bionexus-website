@@ -1,0 +1,27 @@
+{
+  "appId": "ke.co.bionexus.app",
+  "appName": "BioNexus",
+  "webDir": "www",
+  "server": {
+    "url": "https://bionexus.co.ke/tools?source=android",
+    "cleartext": false,
+    "allowNavigation": ["bionexus.co.ke", "www.bionexus.co.ke"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "appendUserAgent": "BioNexusApp/1.0",
+    "backgroundColor": "#F6F8F5",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#062A30",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#062A30", "overlaysWebView": false }
+  }
+}
