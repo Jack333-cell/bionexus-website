@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import PwaSetup from "./components/PwaSetup";
 import { site } from "./lib/site";
 
 export const metadata: Metadata = {
@@ -10,7 +11,15 @@ export const metadata: Metadata = {
   description: site.description,
   keywords: ["bioinformatics", "biotechnology", "DNA analysis", "protein analysis", "BLAST", "gene expression", "AI research assistant", "Biopython"],
   openGraph: { title: site.name, description: site.description, type: "website" },
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "BioNexus", statusBarStyle: "black-translucent" },
+  applicationName: "BioNexus",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#062a30",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main>{children}</main>
         <Footer />
+        <PwaSetup />
       </body>
     </html>
   );

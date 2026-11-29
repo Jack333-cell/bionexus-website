@@ -1,0 +1,21 @@
+{
+  "packageId": "ke.co.bionexus.app",
+  "host": "bionexus.co.ke",
+  "name": "BioNexus — AI for biotechnology",
+  "launcherName": "BioNexus",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#062A30",
+  "navigationColor": "#062A30",
+  "backgroundColor": "#F6F8F5",
+  "enableNotifications": false,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://bionexus.co.ke/icon-512.png",
+  "maskableIconUrl": "https://bionexus.co.ke/icon-maskable-512.png",
+  "webManifestUrl": "https://bionexus.co.ke/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "minSdkVersion": 21
+}
