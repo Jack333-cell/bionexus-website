@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Label from "../../components/Label";
-import { AddToReport, BarChart, ErrorBox, LineChart, Metric } from "../components";
+import { AddToReport, BarChart, ChartCard, ErrorBox, LineChart, Metric } from "../components";
 import { api, mdTable } from "../lib";
 
 const DNA_EXAMPLE = `>NM_000207.3 Homo sapiens insulin (INS) mRNA, coding region (example)
@@ -24,76 +24,6 @@ type VizResult = {
 
 const BASE_COLORS: Record<string, string> = { A: "#2E8B57", C: "#1F6FB2", G: "#C8811A", T: "#C0392B", "N/other": "#8a9a98" };
 
-// ---------- downloads ----------
-function save(blob: Blob, name: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-
-/** Copies computed colours/fonts into the SVG so it looks the same outside the page. */
-function standaloneSvg(svg: SVGSVGElement, title: string): string {
-  const clone = svg.cloneNode(true) as SVGSVGElement;
-  const src = svg.querySelectorAll("*");
-  clone.querySelectorAll("*").forEach((el, i) => {
-    const cs = getComputedStyle(src[i]);
-    const style = ["fill", "stroke", "stroke-width", "stroke-dasharray", "font-size", "font-family", "opacity"]
-      .map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
-    el.setAttribute("style", style);
-  });
-  const vb = svg.viewBox.baseVal;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", String(vb.width * 4));
-  clone.setAttribute("height", String(vb.height * 4));
-  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-  bg.setAttribute("x", String(vb.x)); bg.setAttribute("y", String(vb.y));
-  bg.setAttribute("width", String(vb.width)); bg.setAttribute("height", String(vb.height)); bg.setAttribute("fill", "#ffffff");
-  clone.insertBefore(bg, clone.firstChild);
-  const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  t.textContent = title; clone.insertBefore(t, clone.firstChild);
-  return new XMLSerializer().serializeToString(clone);
-}
-
-function ChartCard({ title, note, file, csv, children }: {
-  title: string; note?: string; file: string; csv: string; children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const svg = () => ref.current?.querySelector("svg") as SVGSVGElement | null;
-  return (
-    <div className="panel" style={{ marginTop: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <h3 style={{ margin: 0, fontSize: "1.05rem" }}>{title}</h3>
-        <Label kind="computed">Computed</Label>
-      </div>
-      <div ref={ref} style={{ marginTop: 10 }}>{children}</div>
-      {note && <p className="small" style={{ margin: "8px 0 0" }}>{note}</p>}
-      <div className="row-wrap" style={{ marginTop: 10 }}>
-        <button className="btn btn-outline btn-sm" onClick={() => {
-          const s = svg(); if (s) save(new Blob([standaloneSvg(s, title)], { type: "image/svg+xml" }), `${file}.svg`);
-        }}>Download SVG</button>
-        <button className="btn btn-outline btn-sm" onClick={() => {
-          const s = svg(); if (!s) return;
-          const img = new Image();
-          const url = URL.createObjectURL(new Blob([standaloneSvg(s, title)], { type: "image/svg+xml" }));
-          img.onload = () => {
-            const c = document.createElement("canvas");
-            c.width = img.width; c.height = img.height;
-            c.getContext("2d")!.drawImage(img, 0, 0);
-            URL.revokeObjectURL(url);
-            c.toBlob((b) => b && save(b, `${file}.png`), "image/png");
-          };
-          img.src = url;
-        }}>Download PNG</button>
-        <button className="btn btn-outline btn-sm" onClick={() => save(new Blob([csv], { type: "text/csv" }), `${file}.csv`)}>
-          Download data (CSV)
-        </button>
-      </div>
-    </div>
-  );
-}
-
 const seriesCsv = (s: Series, xh: string, yh: string) => [`${xh},${yh}`, ...s.x.map((x, i) => `${x},${s.y[i]}`)].join("\n");
 const barsCsv = (b: Bar[], h: string) => [`${h},count,percent`, ...b.map((d) => `${d.label},${d.count},${d.value}`)].join("\n");
 
@@ -104,17 +34,27 @@ export default function VisualisePage() {
   const [res, setRes] = useState<VizResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<Error | null>(null);
+  const [acc, setAcc] = useState("");
 
-  async function run(rid?: string) {
+  async function run(rid?: string, t?: string) {
     setBusy(true); setErr(null);
     try {
-      setRes(await api<VizResult>("visualise", { json: { text, kind, window: win === "" ? null : win, record_id: rid } }));
+      setRes(await api<VizResult>("visualise", { json: { text: t ?? text, kind, window: win === "" ? null : win, record_id: rid } }));
     } catch (e) { setErr(e as Error); setRes(null); }
     setBusy(false);
   }
 
+  async function fetchAcc() {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api<{ fasta: string }>(kind === "dna" ? "dna/fetch" : "protein/fetch", { json: { accession: acc.trim() } });
+      setText(r.fasta);
+      await run(undefined, r.fasta);
+    } catch (e) { setErr(e as Error); setBusy(false); }
+  }
+
   function switchKind(k: "dna" | "protein") {
-    setKind(k); setRes(null); setErr(null); setWin("");
+    setKind(k); setRes(null); setErr(null); setWin(""); setAcc("");
     setText(k === "dna" ? DNA_EXAMPLE : PROTEIN_EXAMPLE);
   }
 
@@ -139,6 +79,12 @@ export default function VisualisePage() {
               const f = e.target.files?.[0]; if (f) setText(await f.text());
             }} />
           </label>
+        </div>
+        <div className="row-wrap" style={{ marginTop: 12 }}>
+          <input className="input" style={{ maxWidth: 260 }}
+            placeholder={kind === "dna" ? "Nucleotide accession, e.g. NC_001802.1" : "Protein accession, e.g. P69905"}
+            value={acc} onChange={(e) => setAcc(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && acc.trim().length >= 3) fetchAcc(); }} />
+          <button className="btn btn-outline" disabled={busy || acc.trim().length < 3} onClick={fetchAcc}>Fetch from NCBI</button>
         </div>
         <label className="small" style={{ display: "block", marginTop: 10 }}>
           Window size ({kind === "dna" ? "nucleotides, default 100" : "residues, odd number, default 9"}):{" "}

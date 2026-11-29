@@ -348,11 +348,19 @@ svg.chart[viewBox^="0 0 300"] .chart-label { font-size: 8px; }
 
 @media (max-width: 760px) {
   .chart-grid { grid-template-columns: 1fr; }
-  .tools-nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; justify-content: space-around; flex-wrap: nowrap;
+  .tools-nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; justify-content: flex-start; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     background: var(--card); border-top: 1px solid var(--line); border-bottom: 0; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
-  .tools-nav a { flex-direction: column; gap: 0; padding: 6px 4px; font-size: 0.68rem; border-radius: 10px; flex: 1; text-align: center; }
+  .tools-nav::-webkit-scrollbar { display: none; }
+  .tools-nav a { flex-direction: column; gap: 0; padding: 6px 4px; font-size: 0.68rem; border-radius: 10px; flex: 1 0 58px; text-align: center; }
   .tools-nav a span:first-child { font-size: 1.15rem; }
   .tools-main { padding-bottom: 90px; }
   .chat-input { bottom: 70px; }
   .install-btn { bottom: 84px; }
 }
+
+/* BLAST */
+.cover-bar { height: 5px; background: var(--line); border-radius: 3px; margin-top: 6px; overflow: hidden; display: flex; }
+.cover-bar span { display: block; height: 100%; border-radius: 3px; }
+.alignment { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; line-height: 1.35;
+  background: var(--paper-2, #f3f6f4); padding: 10px; border-radius: 10px; overflow-x: auto; white-space: pre; }

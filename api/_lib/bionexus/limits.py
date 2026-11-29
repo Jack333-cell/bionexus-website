@@ -30,6 +30,20 @@ class LimitReached(RuntimeError):
         self.retry_after = retry_after
 
 
+def _per_hour(kind: str) -> int:
+    if kind == "ai":
+        return _limit("AI_LIMIT_PER_HOUR", 20)
+    if kind == "blast":
+        return _limit("BLAST_LIMIT_PER_HOUR", 10)
+    if kind == "expression":
+        return _limit("EXPRESSION_LIMIT_PER_HOUR", 30)
+    return _limit("NCBI_LIMIT_PER_HOUR", 60)
+
+
+_LABELS = {"ai": "AI requests", "blast": "BLAST searches", "expression": "expression analyses"}
+DAY = 86400
+
+
 def visitor_key(ip: str | None) -> str:
     return hashlib.sha256(f"bionexus:{ip or 'unknown'}".encode()).hexdigest()[:16]
 
@@ -42,16 +56,25 @@ def _prune(q: deque, now: float) -> None:
 def consume(kind: str, visitor: str, now: float | None = None) -> int:
     """Record one request; return remaining quota or raise LimitReached."""
     now = time.time() if now is None else now
-    per = _limit("AI_LIMIT_PER_HOUR", 20) if kind == "ai" else _limit("NCBI_LIMIT_PER_HOUR", 60)
+    per = _per_hour(kind)
     with _lock:
         q = _hits[f"{kind}:{visitor}"]
         _prune(q, now)
         if len(q) >= per:
             wait = max(60, int(WINDOW - (now - q[0])) + 1)
-            label = "AI requests" if kind == "ai" else "database searches"
+            label = _LABELS.get(kind, "database searches")
             raise LimitReached(
                 f"You've reached the beta limit of {per} {label} per hour. Please try again in about "
                 f"{max(1, wait // 60)} minutes. Computed analyses keep working.", wait)
+        if kind == "blast":
+            # NCBI may slow down sources that send more than ~100 searches a day; all visitors share this server.
+            d = _hits["blast:__day__"]
+            while d and now - d[0] >= DAY:
+                d.popleft()
+            if len(d) >= _limit("BLAST_GLOBAL_PER_DAY", 80):
+                raise LimitReached("Today's shared allowance of BLAST searches is used up. Please try again tomorrow, "
+                                   "or run BLAST directly at blast.ncbi.nlm.nih.gov.", 3600)
+            d.append(now)
         if kind == "ai":
             g = _hits["ai:__global__"]
             _prune(g, now)
@@ -65,7 +88,7 @@ def consume(kind: str, visitor: str, now: float | None = None) -> int:
 
 def remaining(kind: str, visitor: str) -> int:
     now = time.time()
-    per = _limit("AI_LIMIT_PER_HOUR", 20) if kind == "ai" else _limit("NCBI_LIMIT_PER_HOUR", 60)
+    per = _per_hour(kind)
     with _lock:
         q = _hits[f"{kind}:{visitor}"]
         _prune(q, now)

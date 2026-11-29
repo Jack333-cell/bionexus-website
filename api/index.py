@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import sys
 from dataclasses import asdict
 from typing import Literal
@@ -23,7 +24,7 @@ from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, dna, limits, ncbi, protein, report, viz  # noqa: E402
+from bionexus import __version__, ai, blast, dna, expression, limits, ncbi, protein, report, viz  # noqa: E402
 
 ncbi.configure()
 
@@ -124,6 +125,19 @@ def dna_fetch(body: AccessionIn, req: Request):
     return {"id": rid, "description": desc, "fasta": f">{desc}\n{seq}", "length": len(seq), "label": "database"}
 
 
+@app.post("/api/py/protein/fetch")
+def protein_fetch(body: AccessionIn, req: Request):
+    _consume("ncbi", req)
+    try:
+        rid, desc, seq = ncbi.fetch_sequence(body.accession, db="protein")
+    except Exception as e:
+        raise ApiError(404, f"Could not fetch {body.accession} from NCBI Protein. Check it is a protein accession "
+                            "(e.g. NP_000198.1 or P01308).", str(e)[:300]) from e
+    if len(seq) > protein.MAX_LENGTH:
+        raise ApiError(400, f"{rid} is {len(seq):,} aa — longer than the {protein.MAX_LENGTH:,} aa limit.")
+    return {"id": rid, "description": desc, "fasta": f">{desc}\n{seq}", "length": len(seq), "label": "database"}
+
+
 # ---------------------------------------------------------------- protein
 class ProteinIn(BaseModel):
     text: str = Field(max_length=MAX_TEXT)
@@ -168,6 +182,135 @@ def visualise(body: VizIn):
         return viz.build(body.text, body.kind, body.window, body.record_id)
     except (dna.SequenceError, protein.ProteinError) as e:
         raise ApiError(400, str(e)) from e
+
+
+# ---------------------------------------------------------------- BLAST (runs on NCBI's servers)
+class BlastIn(BaseModel):
+    text: str = Field(max_length=MAX_TEXT)
+    program: Literal["blastn", "blastp", "blastx", "tblastn"] = "blastn"
+    database: str = Field("core_nt", max_length=40)
+    expect: float = Field(0.05, gt=0, le=1000)
+    megablast: bool = True
+
+
+RID_RE = r"^[A-Z0-9]{6,20}$"
+_blast_cache: dict[str, dict] = {}
+
+
+@app.get("/api/py/blast/options")
+def blast_options():
+    return {p: {"query": q, "databases": dbs} for p, (q, dbs) in blast.PROGRAMS.items()}
+
+
+@app.post("/api/py/blast")
+def blast_submit(body: BlastIn, req: Request):
+    try:
+        blast.clean_query(body.text, blast.PROGRAMS[body.program][0])  # validate before using quota
+        if body.database not in blast.PROGRAMS[body.program][1]:
+            raise blast.BlastError(f"{body.database} is not available for {body.program}.")
+    except blast.BlastError as e:
+        raise ApiError(400, str(e)) from e
+    _consume("blast", req)
+    try:
+        return blast.submit(body.program, body.database, body.text, body.expect, body.megablast)
+    except blast.BlastError as e:
+        raise ApiError(502, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(502, "Could not reach NCBI BLAST. Please try again in a minute.", str(e)[:300]) from e
+
+
+def _blast_result(rid: str) -> dict:
+    if rid in _blast_cache:
+        return _blast_cache[rid]
+    res = blast.fetch(rid)
+    _blast_cache[rid] = res
+    if len(_blast_cache) > 200:
+        _blast_cache.pop(next(iter(_blast_cache)))
+    return res
+
+
+@app.get("/api/py/blast/{rid}")
+def blast_check(rid: str):
+    if not re.match(RID_RE, rid):
+        raise ApiError(400, "That doesn't look like a BLAST request ID.")
+    if rid in _blast_cache:
+        return {"status": "READY", **_blast_cache[rid]}
+    try:
+        st = blast.status(rid)
+    except blast.NotReady as e:
+        return {"status": "WAITING", "wait": e.wait}
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(502, "Could not reach NCBI BLAST to check the search.", str(e)[:300]) from e
+    if st == "WAITING":
+        return {"status": "WAITING", "wait": 60}
+    if st in ("FAILED", "UNKNOWN"):
+        raise ApiError(410, "NCBI reports this search failed or has expired (results are kept for about 36 hours). "
+                            "Please run it again.")
+    try:
+        return {"status": "READY", **_blast_result(rid)}
+    except blast.BlastError as e:
+        raise ApiError(502, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(502, "Could not download the BLAST results from NCBI.", str(e)[:300]) from e
+
+
+class BlastExplainIn(BaseModel):
+    rid: str = Field(pattern=RID_RE)
+    context: str = Field("", max_length=1000)
+
+
+@app.post("/api/py/blast/explain")
+def blast_explain(body: BlastExplainIn, req: Request):
+    # The server reads the hits from NCBI itself, so the AI only sees NCBI's numbers.
+    try:
+        res = _blast_result(body.rid)
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(502, "Could not read the BLAST results to explain them.", str(e)[:300]) from e
+    if not res["hits"]:
+        raise ApiError(400, "There are no hits to explain.")
+    return _ai_call(ai.explain_results, req, "NCBI BLAST similarity search", blast.summary_for_ai(res), body.context)
+
+
+# ---------------------------------------------------------------- gene expression
+class ExpressionIn(BaseModel):
+    text: str = Field(max_length=4_200_000)
+    control: list[str] = Field(min_length=2, max_length=200)
+    treatment: list[str] = Field(min_length=2, max_length=200)
+    data_type: Literal["auto", "counts", "log", "linear"] = "auto"
+    log2fc: float = Field(1.0, ge=0, le=10)
+    fdr: float = Field(0.05, gt=0, le=1)
+    min_mean: float = Field(0.0, ge=0, le=1e6)
+
+
+def _expression(body: ExpressionIn) -> dict:
+    try:
+        return expression.analyse(body.text, body.control, body.treatment, body.data_type,
+                                  body.log2fc, body.fdr, body.min_mean)
+    except expression.ExpressionError as e:
+        raise ApiError(400, str(e)) from e
+
+
+@app.get("/api/py/expression/example")
+def expression_example():
+    return Response(expression.example_table(), media_type="text/csv")
+
+
+@app.post("/api/py/expression")
+def expression_analyse(body: ExpressionIn, req: Request):
+    _consume("expression", req)
+    return _expression(body)
+
+
+class ExpressionExplainIn(ExpressionIn):
+    context: str = Field("", max_length=1000)
+
+
+@app.post("/api/py/expression/explain")
+def expression_explain(body: ExpressionExplainIn, req: Request):
+    # Recomputed here so the AI only sees numbers this server produced.
+    r = _expression(body)
+    return _ai_call(ai.explain_results, req, "two-group differential gene expression",
+                    expression.summary_for_ai(r), body.context)
 
 
 # ---------------------------------------------------------------- PubMed

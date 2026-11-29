@@ -23,6 +23,16 @@ export default function ProteinPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<Error | null>(null);
   const [ai, setAi] = useState<{ text: string; model: string } | null>(null);
+  const [acc, setAcc] = useState("");
+
+  async function fetchAcc() {
+    setBusy(true); setErr(null);
+    try {
+      const r = await api<{ fasta: string }>("protein/fetch", { json: { accession: acc.trim() } });
+      setText(r.fasta);
+      await run({ t: r.fasta });
+    } catch (e) { setErr(e as Error); setBusy(false); }
+  }
 
   async function run(opts: { t?: string; rid?: string; w?: number } = {}) {
     setBusy(true); setErr(null); setAi(null);
@@ -54,6 +64,11 @@ export default function ProteinPage() {
               const f = e.target.files?.[0]; if (f) setText(await f.text());
             }} />
           </label>
+        </div>
+        <div className="row-wrap" style={{ marginTop: 12 }}>
+          <input className="input" style={{ maxWidth: 260 }} placeholder="Protein accession, e.g. NP_000198.1 or P01308"
+            value={acc} onChange={(e) => setAcc(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && acc.trim().length >= 3) fetchAcc(); }} />
+          <button className="btn btn-outline" disabled={busy || acc.trim().length < 3} onClick={fetchAcc}>Fetch from NCBI</button>
         </div>
         <p className="small" style={{ marginBottom: 0 }}>Computed with Biopython ProtParam — the same methods as ExPASy ProtParam.</p>
       </div>

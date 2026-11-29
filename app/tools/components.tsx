@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Label from "../components/Label";
 import { ApiError, addToBasket, api, loadBasket } from "./lib";
 
@@ -11,7 +11,9 @@ const TOOLS = [
   { href: "/tools", label: "Home", icon: "⌂" },
   { href: "/tools/dna", label: "DNA", icon: "🧬" },
   { href: "/tools/protein", label: "Protein", icon: "🧪" },
+  { href: "/tools/blast", label: "BLAST", icon: "🔎" },
   { href: "/tools/visualise", label: "Charts", icon: "📊" },
+  { href: "/tools/expression", label: "Express.", icon: "🔥" },
   { href: "/tools/papers", label: "Papers", icon: "📄" },
   { href: "/tools/assistant", label: "Ask AI", icon: "💬" },
   { href: "/tools/report", label: "Report", icon: "📑" },
@@ -30,6 +32,10 @@ export function ToolsNav() {
       window.removeEventListener("storage", update);
     };
   }, []);
+  useEffect(() => {
+    // On phones the tab bar scrolls sideways: keep the current tool visible.
+    document.querySelector(".tools-nav a.active")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [path]);
   return (
     <nav className="tools-nav" aria-label="BioNexus tools">
       {TOOLS.map((t) => {
@@ -119,6 +125,157 @@ export function LineChart({ x, y, refLines = [], yLabel, xLabel, color = "var(--
       <text x={W - 6} y={H - 4} textAnchor="end" className="chart-label">{x[x.length - 1]} {xLabel}</text>
       <text x={P - 3} y={sy(maxY) + 3} textAnchor="end" className="chart-label">{maxY.toFixed(1)}</text>
       <text x={P - 3} y={sy(minY)} textAnchor="end" className="chart-label">{minY.toFixed(1)}</text>
+    </svg>
+  );
+}
+
+// ---------- downloads ----------
+export function saveBlob(blob: Blob, name: string) {
+  // Inside the BioNexus Android app, hand the file to the app (saved to Downloads).
+  const bridge = (window as unknown as { BioNexusDownloads?: { save: (d: string, n: string, m: string) => void } }).BioNexusDownloads;
+  if (bridge) {
+    const fr = new FileReader();
+    fr.onloadend = () => bridge.save(String(fr.result), name, blob.type || "application/octet-stream");
+    fr.readAsDataURL(blob);
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Copies computed colours/fonts into the SVG so it looks the same outside the page. */
+function standaloneSvg(svg: SVGSVGElement, title: string): string {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  const src = svg.querySelectorAll("*");
+  clone.querySelectorAll("*").forEach((el, i) => {
+    const cs = getComputedStyle(src[i]);
+    const style = ["fill", "stroke", "stroke-width", "stroke-dasharray", "font-size", "font-family", "opacity"]
+      .map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";");
+    el.setAttribute("style", style);
+  });
+  const vb = svg.viewBox.baseVal;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(vb.width * 4));
+  clone.setAttribute("height", String(vb.height * 4));
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bg.setAttribute("x", String(vb.x)); bg.setAttribute("y", String(vb.y));
+  bg.setAttribute("width", String(vb.width)); bg.setAttribute("height", String(vb.height)); bg.setAttribute("fill", "#ffffff");
+  clone.insertBefore(bg, clone.firstChild);
+  const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+  t.textContent = title; clone.insertBefore(t, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+export function ChartCard({ title, note, file, csv, children }: {
+  title: string; note?: string; file: string; csv: string; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const svg = () => ref.current?.querySelector("svg") as SVGSVGElement | null;
+  return (
+    <div className="panel" style={{ marginTop: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <h3 style={{ margin: 0, fontSize: "1.05rem" }}>{title}</h3>
+        <Label kind="computed">Computed</Label>
+      </div>
+      <div ref={ref} style={{ marginTop: 10 }}>{children}</div>
+      {note && <p className="small" style={{ margin: "8px 0 0" }}>{note}</p>}
+      <div className="row-wrap" style={{ marginTop: 10 }}>
+        <button className="btn btn-outline btn-sm" onClick={() => {
+          const s = svg(); if (s) saveBlob(new Blob([standaloneSvg(s, title)], { type: "image/svg+xml" }), `${file}.svg`);
+        }}>Download SVG</button>
+        <button className="btn btn-outline btn-sm" onClick={() => {
+          const s = svg(); if (!s) return;
+          const img = new Image();
+          const url = URL.createObjectURL(new Blob([standaloneSvg(s, title)], { type: "image/svg+xml" }));
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = img.width; c.height = img.height;
+            c.getContext("2d")!.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            c.toBlob((b) => b && saveBlob(b, `${file}.png`), "image/png");
+          };
+          img.src = url;
+        }}>Download PNG</button>
+        <button className="btn btn-outline btn-sm" onClick={() => saveBlob(new Blob([csv], { type: "text/csv" }), `${file}.csv`)}>
+          Download data (CSV)
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
+
+export type ScatterPoint = { x: number; y: number; group: string; label?: string };
+
+/** Scatter plot (volcano / MA) drawn from computed values. Labels the given points. */
+export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLines = [], labelled = [] }: {
+  points: ScatterPoint[]; colors: Record<string, string>; xLabel: string; yLabel: string;
+  vLines?: number[]; hLines?: number[]; labelled?: ScatterPoint[];
+}) {
+  if (!points.length) return null;
+  const W = 320, H = 220, L = 34, B = 26, T = 8, R = 8;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  let minX = Math.min(...xs, ...vLines), maxX = Math.max(...xs, ...vLines);
+  const minY = Math.min(0, ...ys), maxY = Math.max(...ys, ...hLines) * 1.05 || 1;
+  if (minX === maxX) { minX -= 1; maxX += 1; }
+  const sx = (v: number) => L + ((v - minX) / (maxX - minX)) * (W - L - R);
+  const sy = (v: number) => H - B - ((v - minY) / ((maxY - minY) || 1)) * (H - B - T);
+  // draw non-significant first so coloured points sit on top
+  const ordered = [...points].sort((a, b) => (a.group === "ns" ? -1 : 0) - (b.group === "ns" ? -1 : 0));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${yLabel} against ${xLabel}`}>
+      <line x1={L} y1={H - B} x2={W - R} y2={H - B} className="axis" />
+      <line x1={L} y1={T} x2={L} y2={H - B} className="axis" />
+      {vLines.map((v) => <line key={`v${v}`} x1={sx(v)} x2={sx(v)} y1={T} y2={H - B} className="ref-line" />)}
+      {hLines.map((h) => <line key={`h${h}`} x1={L} x2={W - R} y1={sy(h)} y2={sy(h)} className="ref-line" />)}
+      {ordered.map((p, i) => (
+        <circle key={i} cx={sx(p.x).toFixed(1)} cy={sy(p.y).toFixed(1)} r={p.group === "ns" ? 1.1 : 1.6}
+          fill={colors[p.group] || "#888"} opacity={p.group === "ns" ? 0.45 : 0.9} />
+      ))}
+      {labelled.map((p) => (
+        <text key={p.label} x={sx(p.x) + 2.5} y={sy(p.y) - 2} className="chart-label" style={{ fontSize: 5.5 }}>{p.label}</text>
+      ))}
+      <text x={L} y={H - 8} className="chart-label">{minX.toFixed(1)}</text>
+      <text x={W - R} y={H - 8} textAnchor="end" className="chart-label">{maxX.toFixed(1)}</text>
+      <text x={(L + W) / 2} y={H - 3} textAnchor="middle" className="chart-label" style={{ fontSize: 7 }}>{xLabel}</text>
+      <text x={L - 3} y={sy(maxY / 1.05) + 3} textAnchor="end" className="chart-label">{(maxY / 1.05).toFixed(1)}</text>
+      <text x={L - 3} y={H - B} textAnchor="end" className="chart-label">{minY.toFixed(0)}</text>
+      <text x={9} y={(T + H - B) / 2} transform={`rotate(-90 9 ${(T + H - B) / 2})`} textAnchor="middle" className="chart-label" style={{ fontSize: 7 }}>{yLabel}</text>
+    </svg>
+  );
+}
+
+/** Heatmap of z-scores (blue = low, red = high). */
+export function Heatmap({ rows, samples, groups }: {
+  rows: { gene: string; z: (number | null)[] }[]; samples: string[]; groups: string[];
+}) {
+  if (!rows.length) return null;
+  const cell = 12, labelW = 62, top = 46, W = labelW + samples.length * cell + 6, H = top + rows.length * cell + 4;
+  const color = (z: number | null) => {
+    if (z === null) return "#dddddd";
+    const v = Math.max(-2, Math.min(2, z)) / 2;
+    const mix = (a: number, b: number) => Math.round(a + (b - a) * Math.abs(v));
+    return v >= 0 ? `rgb(${mix(247, 192)},${mix(247, 57)},${mix(247, 43)})` : `rgb(${mix(247, 31)},${mix(247, 111)},${mix(247, 178)})`;
+  };
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Heatmap of top genes (z-scores)">
+      {samples.map((s, j) => (
+        <g key={s}>
+          <rect x={labelW + j * cell} y={top - 6} width={cell - 1} height={4} fill={groups[j] === "control" ? "#1F6FB2" : "#C8811A"} />
+          <text x={labelW + j * cell + cell / 2} y={top - 9} transform={`rotate(-60 ${labelW + j * cell + cell / 2} ${top - 9})`}
+            className="chart-label" style={{ fontSize: 5 }}>{s.slice(0, 14)}</text>
+        </g>
+      ))}
+      {rows.map((r, i) => (
+        <g key={r.gene}>
+          <text x={labelW - 3} y={top + i * cell + cell * 0.7} textAnchor="end" className="chart-label" style={{ fontSize: 5.5 }}>{r.gene.slice(0, 14)}</text>
+          {r.z.map((z, j) => <rect key={j} x={labelW + j * cell} y={top + i * cell} width={cell - 1} height={cell - 1} fill={color(z)} />)}
+        </g>
+      ))}
     </svg>
   );
 }

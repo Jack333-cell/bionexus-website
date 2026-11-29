@@ -96,3 +96,40 @@ def test_visualise_protein():
 def test_visualise_bad_input():
     r = client.post("/api/py/visualise", json={"text": "HELLO WORLD 123 !!", "kind": "dna"})
     assert r.status_code == 400 and "error" in r.json()
+
+
+def _example():
+    return client.get("/api/py/expression/example").text
+
+
+def test_expression_example_finds_simulated_genes():
+    body = {"text": _example(), "control": ["ctrl_1", "ctrl_2", "ctrl_3"], "treatment": ["treat_1", "treat_2", "treat_3"]}
+    r = client.post("/api/py/expression", json=body)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["data_type_used"] == "log" and d["genes_total"] == 300
+    # 15 genes were simulated up and 15 down; nearly all should be recovered
+    assert 8 <= d["up"] <= 18 and 8 <= d["down"] <= 18
+    c = d["columns"]
+    assert len(c["gene"]) == 300 and c["p"][0] <= c["p"][1]
+    assert len(d["heatmap"]["rows"]) > 0 and len(d["heatmap"]["samples"]) == 6
+
+
+def test_expression_counts_and_validation():
+    text = "gene,a1,a2,b1,b2\n" + "\n".join(f"G{i},{100+i},{110+i},{300+3*i},{320+3*i}" for i in range(50))
+    d = client.post("/api/py/expression", json={"text": text, "control": ["a1", "a2"], "treatment": ["b1", "b2"]}).json()
+    assert d["data_type_detected"] == "counts" and "CPM" in d["method"]
+    bad = client.post("/api/py/expression", json={"text": text, "control": ["a1", "a2"], "treatment": ["a1", "b2"]})
+    assert bad.status_code == 400 and "both groups" in bad.json()["error"]
+
+
+def test_expression_scipy_matches_manual_welch():
+    import numpy as np
+    from scipy import stats
+    text = "gene,c1,c2,c3,t1,t2,t3\nX,1,2,3,5,6,8\nY,2,2.5,3,2.2,2.7,3.1\n"
+    d = client.post("/api/py/expression", json={"text": text, "control": ["c1", "c2", "c3"], "treatment": ["t1", "t2", "t3"], "data_type": "log"}).json()
+    c = d["columns"]
+    i = c["gene"].index("X")
+    expected = stats.ttest_ind([5, 6, 8], [1, 2, 3], equal_var=False).pvalue
+    assert abs(c["p"][i] - expected) / expected < 1e-3
+    assert c["log2fc"][i] == round(np.mean([5, 6, 8]) - np.mean([1, 2, 3]), 3)

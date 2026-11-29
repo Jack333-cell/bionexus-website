@@ -203,7 +203,8 @@ export default function Home() {
                 <li>DNA and protein analysis</li>
                 <li>AI research assistant (daily limits)</li>
                 <li>PubMed paper summaries</li>
-                <li>Interactive charts and PDF reports</li>
+                <li>BLAST searches and gene expression analysis</li>
+                <li>Charts and PDF reports</li>
               </ul>
               <a href={site.appUrl} className="btn btn-primary">Start analysing — free</a>
             </div>
@@ -213,8 +214,8 @@ export default function Home() {
               <p className="small">For MSc/PhD researchers and lecturers</p>
               <ul>
                 <li>Higher AI limits and faster models</li>
-                <li>BLAST and gene expression workflows</li>
-                <li>PDF report generator</li>
+                <li>Higher BLAST and expression limits</li>
+                <li>Larger datasets and DESeq2-style count models</li>
                 <li>Saved projects and history</li>
               </ul>
               <Link href="/#waitlist" className="btn btn-outline">Get notified</Link>
@@ -244,8 +245,8 @@ export default function Home() {
           </div>
           <div className="roadmap">
             <div className="phase"><span className="status">Done</span><h4>Website &amp; demo</h4><p>Public website, live DNA demo and early-access list.</p></div>
-            <div className="phase now"><Label kind="computed">Live now</Label><h4>Analysis tools (beta)</h4><p>DNA, protein, paper assistant, AI assistant and reports. <a href={site.appUrl}>Use them now</a></p></div>
-            <div className="phase"><span className="status">Then</span><h4>Data workflows</h4><p>BLAST, gene expression statistics and report generation.</p></div>
+            <div className="phase now"><Label kind="computed">Live now</Label><h4>Analysis tools (beta)</h4><p>DNA, protein, BLAST, gene expression, charts, paper assistant, AI assistant and reports. <a href={site.appUrl}>Use them now</a></p></div>
+            <div className="phase"><span className="status">Then</span><h4>Deeper workflows</h4><p>Count-based RNA-seq models, multi-group designs, pathway enrichment and saved analyses.</p></div>
             <div className="phase"><span className="status">Later</span><h4>Teams &amp; paid tiers</h4><p>Accounts, saved projects, lab workspaces and private AI models.</p></div>
           </div>
         </div>
@@ -276,7 +277,7 @@ export default function Home() {
             <div>
               <div className="eyebrow">Early access</div>
               <h2>Get updates as BioNexus grows</h2>
-              <p>The beta app is open now. Join the list to hear first about BLAST, gene-expression tools, accounts and lab plans.</p>
+              <p>The beta app is open now. Join the list to hear first about new tools, accounts and lab plans.</p>
             </div>
             <WaitlistForm />
           </div>

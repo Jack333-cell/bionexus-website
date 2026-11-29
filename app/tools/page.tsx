@@ -4,6 +4,8 @@ import Label from "../components/Label";
 const tiles = [
   { href: "/tools/dna", icon: "🧬", title: "DNA analysis", text: "GC content, composition, Tm, translation, ORFs, NCBI accessions." },
   { href: "/tools/protein", icon: "🧪", title: "Protein analysis", text: "MW, pI, charge, instability, GRAVY, ε280, hydropathy." },
+  { href: "/tools/blast", icon: "🔎", title: "BLAST search", text: "Find similar sequences in NCBI databases: blastn, blastp, blastx, tblastn." },
+  { href: "/tools/expression", icon: "🔥", title: "Gene expression", text: "Two-group differential expression: volcano, MA plot, heatmap, FDR." },
   { href: "/tools/visualise", icon: "📊", title: "Visualisation", text: "GC content & skew, hydropathy, charge curves — download SVG, PNG or CSV." },
   { href: "/tools/papers", icon: "📄", title: "Paper assistant", text: "Search PubMed, read abstracts, summarise papers or PDFs." },
   { href: "/tools/assistant", icon: "💬", title: "Ask AI", text: "Molecular biology & bioinformatics questions answered." },
