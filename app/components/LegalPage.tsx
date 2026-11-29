@@ -4,9 +4,9 @@ import { site } from "../lib/site";
 export const EFFECTIVE_DATE = "29 November 2026";
 
 export function ContactLine() {
-  return site.contactEmail ? (
+  return site.privacyEmail ? (
     <>
-      email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> or use our{" "}
+      email <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a> or use our{" "}
       <Link href="/feedback?type=Privacy%20request">feedback form</Link> (choose “Privacy request”)
     </>
   ) : (
