@@ -3,6 +3,7 @@ import Icon from "./components/Icon";
 import Label from "./components/Label";
 import WaitlistForm from "./components/WaitlistForm";
 import { audience, faqs, features, pipeline, stack } from "./lib/content";
+import { site } from "./lib/site";
 
 function HelixBackground() {
   const rungs = Array.from({ length: 28 }, (_, i) => i);
@@ -42,10 +43,10 @@ export default function Home() {
               maths and AI doing the explaining.
             </p>
             <div className="hero-cta">
-              <Link href="/demo" className="btn btn-primary">Try the DNA demo</Link>
-              <Link href="/#waitlist" className="btn btn-ghost">Join early access</Link>
+              <a href={site.appUrl} className="btn btn-primary" target="_blank" rel="noopener">Open the BioNexus app ↗</a>
+              <Link href="/demo" className="btn btn-ghost">Try the quick DNA demo</Link>
             </div>
-            <p className="hero-note">Free during early access · Built on Biopython, NCBI and Gemini</p>
+            <p className="hero-note">Beta now live and free · Built on Biopython, NCBI, Gemini and Groq</p>
           </div>
 
           <div className="result-card" aria-label="Example BioNexus result">
@@ -202,9 +203,9 @@ export default function Home() {
                 <li>DNA and protein analysis</li>
                 <li>AI research assistant (daily limits)</li>
                 <li>PubMed paper summaries</li>
-                <li>Interactive charts</li>
+                <li>Interactive charts and PDF reports</li>
               </ul>
-              <Link href="/#waitlist" className="btn btn-primary">Join early access</Link>
+              <a href={site.appUrl} className="btn btn-primary" target="_blank" rel="noopener">Open the app — free</a>
             </div>
             <div className="plan">
               <h3>Pro</h3>
@@ -239,11 +240,11 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <div className="kicker">Roadmap</div>
-            <h2>Website first, then the platform</h2>
+            <h2>The platform is live — and growing</h2>
           </div>
           <div className="roadmap">
-            <div className="phase now"><Label kind="computed">Now</Label><h4>Website &amp; demo</h4><p>Public website, live DNA demo and early-access list.</p></div>
-            <div className="phase"><span className="status">Next</span><h4>Analysis app (beta)</h4><p>DNA, protein and paper assistant with Gemini explanations.</p></div>
+            <div className="phase"><span className="status">Done</span><h4>Website &amp; demo</h4><p>Public website, live DNA demo and early-access list.</p></div>
+            <div className="phase now"><Label kind="computed">Live now</Label><h4>Analysis app (beta)</h4><p>DNA, protein, paper assistant, AI assistant and reports. <a href={site.appUrl} target="_blank" rel="noopener">Open it ↗</a></p></div>
             <div className="phase"><span className="status">Then</span><h4>Data workflows</h4><p>BLAST, gene expression statistics and report generation.</p></div>
             <div className="phase"><span className="status">Later</span><h4>Teams &amp; paid tiers</h4><p>Accounts, saved projects, lab workspaces and private AI models.</p></div>
           </div>
@@ -274,8 +275,8 @@ export default function Home() {
           <div className="cta-band">
             <div>
               <div className="eyebrow">Early access</div>
-              <h2>Be among the first researchers on BioNexus</h2>
-              <p>Join the list and we&apos;ll invite you to the analysis platform beta as soon as it opens.</p>
+              <h2>Get updates as BioNexus grows</h2>
+              <p>The beta app is open now. Join the list to hear first about BLAST, gene-expression tools, accounts and lab plans.</p>
             </div>
             <WaitlistForm />
           </div>

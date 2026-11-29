@@ -51,6 +51,7 @@ img { max-width: 100%; }
 .nav-links { display: flex; gap: 26px; align-items: center; }
 .nav-links a { text-decoration: none; color: var(--ink-2); font-size: 0.95rem; }
 .nav-links a:hover { color: var(--teal); }
+.nav-links a.btn-primary, .nav-links a.btn-primary:hover { color: #fff; }
 .menu-toggle { display: none; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
 
 /* ---------- buttons ---------- */

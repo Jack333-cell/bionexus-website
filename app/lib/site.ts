@@ -10,6 +10,7 @@ export const site = {
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
   founder: "Jack Odoyo Otieno",
   github: "https://github.com/Jack333-cell",
+  appUrl: "https://bionexus-app.streamlit.app",
 };
 
 export const nav = [

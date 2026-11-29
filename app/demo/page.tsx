@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DnaDemo from "../components/DnaDemo";
+import { site } from "../lib/site";
 
 export const metadata: Metadata = {
   title: "Live DNA demo",
@@ -22,6 +23,10 @@ export default function DemoPage() {
       <section>
         <div className="container">
           <DnaDemo />
+          <p style={{ marginTop: 24 }}>
+            Want ORFs in all six frames, NCBI accessions, protein analysis, AI explanations and PDF reports?{" "}
+            <a href={site.appUrl} className="btn btn-primary btn-sm" target="_blank" rel="noopener">Open the full BioNexus app ↗</a>
+          </p>
         </div>
       </section>
     </>

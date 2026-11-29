@@ -3,6 +3,7 @@ import Link from "next/link";
 import Icon from "../components/Icon";
 import Label from "../components/Label";
 import { features } from "../lib/content";
+import { site } from "../lib/site";
 
 export const metadata: Metadata = {
   title: "Features",
@@ -36,8 +37,8 @@ export default function FeaturesPage() {
                   {f.labels.map((l) => <Label key={l} kind={l} />)}
                   <span className="small">Engine: <b>{f.engine}</b></span>
                 </div>
-                {f.slug === "dna-analysis" && (
-                  <Link href="/demo" className="btn btn-primary btn-sm" style={{ marginTop: 14 }}>Open the live demo</Link>
+                {f.status === "Live in app" && (
+                  <a href={site.appUrl} className="btn btn-primary btn-sm" style={{ marginTop: 14 }} target="_blank" rel="noopener">Open in the app ↗</a>
                 )}
               </div>
             </article>

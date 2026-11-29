@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Logo from "./Logo";
-import { nav } from "../lib/site";
+import { nav, site } from "../lib/site";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -18,7 +18,7 @@ export default function Header() {
           {nav.map((n) => (
             <Link key={n.href} href={n.href}>{n.label}</Link>
           ))}
-          <Link href="/#waitlist" className="btn btn-primary btn-sm">Join early access</Link>
+          <a href={site.appUrl} className="btn btn-primary btn-sm" target="_blank" rel="noopener">Open the app ↗</a>
         </nav>
         <button className="menu-toggle" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}

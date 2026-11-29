@@ -8,7 +8,7 @@ export type Feature = {
   detail: string;
   engine: string; // the validated software that produces the numbers
   labels: ("computed" | "ai" | "data")[];
-  status: "Demo live" | "In development" | "Planned";
+  status: "Live in app" | "In development" | "Planned";
   icon: string;
 };
 
@@ -19,9 +19,9 @@ export const features: Feature[] = [
     summary: "Ask biotechnology and molecular biology questions and get clear, referenced explanations.",
     detail:
       "Answers questions on molecular biology, genetics, biotechnology methods and bioinformatics concepts. Answers are labelled as AI-generated and point you to primary literature on PubMed so you can verify them.",
-    engine: "Gemini API (free tier) + PubMed links",
+    engine: "Gemini API with Groq fallback + PubMed links",
     labels: ["ai", "data"],
-    status: "In development",
+    status: "Live in app",
     icon: "chat",
   },
   {
@@ -32,7 +32,7 @@ export const features: Feature[] = [
       "Paste a sequence or FASTA file. BioNexus validates the input, then computes base composition, GC content, melting temperature for oligos, six-frame translation and open reading frames with Biopython.",
     engine: "Biopython (Bio.Seq, Bio.SeqUtils)",
     labels: ["computed", "ai"],
-    status: "Demo live",
+    status: "Live in app",
     icon: "dna",
   },
   {
@@ -43,7 +43,7 @@ export const features: Feature[] = [
       "Computes physicochemical properties with Biopython's ProtParam module — molecular weight, isoelectric point, extinction coefficients, aromaticity, instability index, GRAVY and hydropathy profiles.",
     engine: "Biopython ProtParam",
     labels: ["computed", "ai"],
-    status: "In development",
+    status: "Live in app",
     icon: "protein",
   },
   {
@@ -74,9 +74,9 @@ export const features: Feature[] = [
     summary: "Search PubMed, summarise papers and get methodologies explained step by step.",
     detail:
       "Find papers on PubMed, or upload a PDF. BioNexus summarises aims, methods and findings and explains techniques — always linked back to the original paper.",
-    engine: "NCBI Entrez / PubMed + Gemini API",
+    engine: "NCBI Entrez / PubMed + AI summaries",
     labels: ["data", "ai"],
-    status: "In development",
+    status: "Live in app",
     icon: "paper",
   },
   {
@@ -87,7 +87,7 @@ export const features: Feature[] = [
       "Every analysis comes with interactive, publication-ready charts you can download. Charts are drawn from the computed data, never from AI-generated numbers.",
     engine: "Plotly",
     labels: ["computed"],
-    status: "In development",
+    status: "Live in app",
     icon: "viz",
   },
   {
@@ -98,7 +98,7 @@ export const features: Feature[] = [
       "Export analyses as structured reports (PDF/Markdown) that separate computed results from AI interpretation and record software versions and parameters for reproducibility.",
     engine: "Report engine with full provenance",
     labels: ["computed", "ai"],
-    status: "Planned",
+    status: "Live in app",
     icon: "report",
   },
 ];
@@ -122,7 +122,7 @@ export const audience = [
 
 export const stack = [
   { role: "Language", tool: "Python" },
-  { role: "AI explanations", tool: "Gemini API" },
+  { role: "AI explanations", tool: "Gemini · Groq" },
   { role: "Biological databases", tool: "NCBI · PubMed · BLAST" },
   { role: "Sequence analysis", tool: "Biopython" },
   { role: "Analysis app", tool: "Streamlit" },

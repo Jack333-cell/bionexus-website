@@ -35,7 +35,7 @@ export default function AboutPage() {
           <ul>
             <li><b>Computation:</b> Python and Biopython for sequence and protein analysis; SciPy and statsmodels for statistics.</li>
             <li><b>Biological data:</b> NCBI databases, PubMed and BLAST.</li>
-            <li><b>AI explanations:</b> the Gemini API during early access, with an upgrade path to faster paid models.</li>
+            <li><b>AI explanations:</b> the Gemini API with Groq as an automatic fallback during the beta, with an upgrade path to paid models.</li>
             <li><b>Platform:</b> this Next.js website, a Streamlit analysis app, Supabase for data and accounts, and Plotly for charts.</li>
           </ul>
 
@@ -51,8 +51,9 @@ export default function AboutPage() {
             clinical diagnosis. During early access, please avoid uploading confidential or patient-identifiable data.
           </p>
 
-          <p style={{ marginTop: 32 }}>
-            <Link href="/#waitlist" className="btn btn-primary">Join early access</Link>
+          <p style={{ marginTop: 32, display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <a href={site.appUrl} className="btn btn-primary" target="_blank" rel="noopener">Open the app ↗</a>
+            <Link href="/#waitlist" className="btn btn-outline">Get updates</Link>
           </p>
         </div>
       </section>
