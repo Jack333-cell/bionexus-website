@@ -11,6 +11,7 @@ const TOOLS = [
   { href: "/tools", label: "Home", icon: "⌂" },
   { href: "/tools/dna", label: "DNA", icon: "🧬" },
   { href: "/tools/protein", label: "Protein", icon: "🧪" },
+  { href: "/tools/visualise", label: "Charts", icon: "📊" },
   { href: "/tools/papers", label: "Papers", icon: "📄" },
   { href: "/tools/assistant", label: "Ask AI", icon: "💬" },
   { href: "/tools/report", label: "Report", icon: "📑" },

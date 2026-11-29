@@ -117,7 +117,7 @@ export default function Home() {
           </div>
           <div className="features">
             {features.map((f) => (
-              <Link key={f.slug} href={`/features#${f.slug}`} className="feature" style={{ textDecoration: "none" }}>
+              <Link key={f.slug} href={f.status === "Live" && f.href ? f.href : `/features#${f.slug}`} className="feature" style={{ textDecoration: "none" }}>
                 <div className="icon"><Icon name={f.icon} /></div>
                 <h3>{f.title}</h3>
                 <p>{f.summary}</p>

@@ -8,42 +8,46 @@ export type Feature = {
   detail: string;
   engine: string; // the validated software that produces the numbers
   labels: ("computed" | "ai" | "data")[];
-  status: "Live in app" | "In development" | "Planned";
+  status: "Live" | "In development" | "Planned";
+  href?: string; // the working page on this website
   icon: string;
 };
 
 export const features: Feature[] = [
   {
     slug: "research-assistant",
+    href: "/tools/assistant",
     title: "AI research assistant",
     summary: "Ask biotechnology and molecular biology questions and get clear, referenced explanations.",
     detail:
       "Answers questions on molecular biology, genetics, biotechnology methods and bioinformatics concepts. Answers are labelled as AI-generated and point you to primary literature on PubMed so you can verify them.",
     engine: "Gemini API with Groq fallback + PubMed links",
     labels: ["ai", "data"],
-    status: "Live in app",
+    status: "Live",
     icon: "chat",
   },
   {
     slug: "dna-analysis",
+    href: "/tools/dna",
     title: "DNA analysis",
     summary: "Length, GC content, base composition, reverse complement, translation and ORFs.",
     detail:
       "Paste a sequence or FASTA file. BioNexus validates the input, then computes base composition, GC content, melting temperature for oligos, six-frame translation and open reading frames with Biopython.",
     engine: "Biopython (Bio.Seq, Bio.SeqUtils)",
     labels: ["computed", "ai"],
-    status: "Live in app",
+    status: "Live",
     icon: "dna",
   },
   {
     slug: "protein-analysis",
+    href: "/tools/protein",
     title: "Protein analysis",
     summary: "Molecular weight, pI, amino acid composition, GRAVY, instability index and more.",
     detail:
       "Computes physicochemical properties with Biopython's ProtParam module — molecular weight, isoelectric point, extinction coefficients, aromaticity, instability index, GRAVY and hydropathy profiles.",
     engine: "Biopython ProtParam",
     labels: ["computed", "ai"],
-    status: "Live in app",
+    status: "Live",
     icon: "protein",
   },
   {
@@ -70,35 +74,38 @@ export const features: Feature[] = [
   },
   {
     slug: "paper-assistant",
+    href: "/tools/papers",
     title: "Research paper assistant",
     summary: "Search PubMed, summarise papers and get methodologies explained step by step.",
     detail:
       "Find papers on PubMed, or upload a PDF. BioNexus summarises aims, methods and findings and explains techniques — always linked back to the original paper.",
     engine: "NCBI Entrez / PubMed + AI summaries",
     labels: ["data", "ai"],
-    status: "Live in app",
+    status: "Live",
     icon: "paper",
   },
   {
     slug: "visualisation",
+    href: "/tools/visualise",
     title: "Bioinformatics visualisation",
-    summary: "Interactive charts: GC skew, composition, hydropathy, volcano plots and more.",
+    summary: "Charts of GC content, GC skew, composition, hydropathy and charge — download as SVG, PNG or CSV.",
     detail:
-      "Every analysis comes with interactive, publication-ready charts you can download. Charts are drawn from the computed data, never from AI-generated numbers.",
-    engine: "Plotly",
+      "Paste a DNA or protein sequence to plot GC content and GC skew along the sequence, base and dinucleotide composition, Kyte–Doolittle hydropathy and net charge against pH. Download each chart as SVG or PNG, with its data as CSV. Charts are drawn from computed data, never from AI-generated numbers. Volcano plots and heatmaps arrive with gene expression analysis.",
+    engine: "Biopython (Bio.SeqUtils)",
     labels: ["computed"],
-    status: "Live in app",
+    status: "Live",
     icon: "viz",
   },
   {
     slug: "reports",
+    href: "/tools/report",
     title: "Research report generator",
     summary: "Turn analyses into structured reports with methods, results and tool versions.",
     detail:
       "Export analyses as structured reports (PDF/Markdown) that separate computed results from AI interpretation and record software versions and parameters for reproducibility.",
-    engine: "Report engine with full provenance",
+    engine: "fpdf2 report engine with software versions",
     labels: ["computed", "ai"],
-    status: "Live in app",
+    status: "Live",
     icon: "report",
   },
 ];
@@ -125,10 +132,10 @@ export const stack = [
   { role: "AI explanations", tool: "Gemini · Groq" },
   { role: "Biological databases", tool: "NCBI · PubMed · BLAST" },
   { role: "Sequence analysis", tool: "Biopython" },
-  { role: "Analysis app", tool: "Streamlit" },
+  { role: "Analysis tools", tool: "FastAPI · Biopython" },
   { role: "Website", tool: "Next.js" },
   { role: "Database & auth", tool: "Supabase" },
-  { role: "Visualisation", tool: "Plotly" },
+  { role: "Visualisation", tool: "SVG charts" },
 ];
 
 export const faqs = [

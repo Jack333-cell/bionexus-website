@@ -23,7 +23,7 @@ from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, dna, limits, ncbi, protein, report  # noqa: E402
+from bionexus import __version__, ai, dna, limits, ncbi, protein, report, viz  # noqa: E402
 
 ncbi.configure()
 
@@ -152,6 +152,22 @@ def protein_analyse(body: ProteinIn):
     out["records"] = [rid for rid, _ in records][:500]
     out["label"] = "computed"
     return out
+
+
+# ---------------------------------------------------------------- visualisation
+class VizIn(BaseModel):
+    text: str = Field(max_length=MAX_TEXT)
+    kind: Literal["dna", "protein"] = "dna"
+    window: int | None = Field(None, ge=3, le=5000)
+    record_id: str | None = None
+
+
+@app.post("/api/py/visualise")
+def visualise(body: VizIn):
+    try:
+        return viz.build(body.text, body.kind, body.window, body.record_id)
+    except (dna.SequenceError, protein.ProteinError) as e:
+        raise ApiError(400, str(e)) from e
 
 
 # ---------------------------------------------------------------- PubMed

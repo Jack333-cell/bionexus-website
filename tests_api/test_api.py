@@ -69,3 +69,30 @@ def test_report_pdf_and_md():
 def test_pubmed_live():
     r = client.get("/api/py/pubmed", params={"q": "preproinsulin", "n": 2})
     assert r.status_code == 200 and len(r.json()["papers"]) >= 1
+
+
+def test_visualise_dna():
+    seq = "ATGGCGCGCAAATTTGGGCCCAT" * 30
+    r = client.post("/api/py/visualise", json={"text": seq, "kind": "dna", "window": 50})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["label"] == "computed" and d["length"] == len(seq)
+    assert len(d["gc_window"]["x"]) == len(d["gc_window"]["y"]) > 0
+    assert len(d["gc_skew"]["y"]) == len(d["gc_skew_cumulative"]["y"]) > 0
+    assert abs(sum(c["value"] for c in d["composition"]) - 100) < 0.1
+    assert len(d["dinucleotides"]) == 16
+
+
+def test_visualise_protein():
+    r = client.post("/api/py/visualise", json={"text": "MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT", "kind": "protein"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["hydropathy"]["window"] == 9 and len(d["hydropathy"]["y"]) > 0
+    assert len(d["charge_curve"]["x"]) == 57
+    # charge falls as pH rises and crosses zero at the pI
+    assert d["charge_curve"]["y"][0] > 0 > d["charge_curve"]["y"][-1]
+
+
+def test_visualise_bad_input():
+    r = client.post("/api/py/visualise", json={"text": "HELLO WORLD 123 !!", "kind": "dna"})
+    assert r.status_code == 400 and "error" in r.json()
