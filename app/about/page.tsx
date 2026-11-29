@@ -52,7 +52,7 @@ export default function AboutPage() {
           </p>
 
           <p style={{ marginTop: 32, display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <a href={site.appUrl} className="btn btn-primary">Open the app</a>
+            <a href={site.appUrl} className="btn btn-primary">Use the tools</a>
             <Link href="/#waitlist" className="btn btn-outline">Get updates</Link>
           </p>
         </div>

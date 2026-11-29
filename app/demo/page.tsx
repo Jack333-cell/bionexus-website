@@ -25,7 +25,7 @@ export default function DemoPage() {
           <DnaDemo />
           <p style={{ marginTop: 24 }}>
             Want ORFs in all six frames, NCBI accessions, protein analysis, AI explanations and PDF reports?{" "}
-            <a href={site.appUrl} className="btn btn-primary btn-sm">Open the full BioNexus app</a>
+            <a href={site.appUrl} className="btn btn-primary btn-sm">Open the full DNA tool</a>
           </p>
         </div>
       </section>

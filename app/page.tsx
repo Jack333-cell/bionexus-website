@@ -43,7 +43,7 @@ export default function Home() {
               maths and AI doing the explaining.
             </p>
             <div className="hero-cta">
-              <a href={site.appUrl} className="btn btn-primary">Open the BioNexus app</a>
+              <a href={site.appUrl} className="btn btn-primary">Start analysing — free</a>
               <Link href="/demo" className="btn btn-ghost">Try the quick DNA demo</Link>
             </div>
             <p className="hero-note">Beta now live and free · Built on Biopython, NCBI, Gemini and Groq</p>
@@ -205,7 +205,7 @@ export default function Home() {
                 <li>PubMed paper summaries</li>
                 <li>Interactive charts and PDF reports</li>
               </ul>
-              <a href={site.appUrl} className="btn btn-primary">Open the app — free</a>
+              <a href={site.appUrl} className="btn btn-primary">Start analysing — free</a>
             </div>
             <div className="plan">
               <h3>Pro</h3>
@@ -244,7 +244,7 @@ export default function Home() {
           </div>
           <div className="roadmap">
             <div className="phase"><span className="status">Done</span><h4>Website &amp; demo</h4><p>Public website, live DNA demo and early-access list.</p></div>
-            <div className="phase now"><Label kind="computed">Live now</Label><h4>Analysis app (beta)</h4><p>DNA, protein, paper assistant, AI assistant and reports. <a href={site.appUrl}>Open it</a></p></div>
+            <div className="phase now"><Label kind="computed">Live now</Label><h4>Analysis tools (beta)</h4><p>DNA, protein, paper assistant, AI assistant and reports. <a href={site.appUrl}>Use them now</a></p></div>
             <div className="phase"><span className="status">Then</span><h4>Data workflows</h4><p>BLAST, gene expression statistics and report generation.</p></div>
             <div className="phase"><span className="status">Later</span><h4>Teams &amp; paid tiers</h4><p>Accounts, saved projects, lab workspaces and private AI models.</p></div>
           </div>
