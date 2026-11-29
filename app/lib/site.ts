@@ -5,7 +5,7 @@ export const site = {
   description:
     "BioNexus helps biotechnology students, researchers, lecturers and laboratories analyse biological data, interpret results and understand scientific literature — with validated computation and clearly labelled AI explanations.",
   // Set your real domain once you have one (used for SEO metadata).
-  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://bionexus-website.vercel.app",
   // Add a public contact email when you have one; leave empty to hide it.
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
   founder: "Jack Odoyo Otieno",

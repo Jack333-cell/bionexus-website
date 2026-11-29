@@ -10,6 +10,8 @@ understand scientific literature.
 
 Founder: Jack Odoyo Otieno
 
+**Live site:** https://bionexus-website.vercel.app
+
 ## What's in this phase (website first)
 
 | Page | What it does |
