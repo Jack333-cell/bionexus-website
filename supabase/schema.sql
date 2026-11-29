@@ -12,6 +12,11 @@ create table if not exists public.waitlist (
 
 alter table public.waitlist enable row level security;
 
+-- New Supabase projects may not expose tables to the Data API automatically.
+-- The website only needs to INSERT; it never reads the list.
+grant usage on schema public to anon;
+grant insert on public.waitlist to anon;
+
 -- The website (anon key) may only INSERT. Nobody can read the list with the anon key;
 -- view sign-ups in the Supabase dashboard (Table Editor).
 drop policy if exists "anon can join waitlist" on public.waitlist;

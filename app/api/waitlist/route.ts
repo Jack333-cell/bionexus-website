@@ -35,14 +35,18 @@ export async function POST(req: Request) {
     );
   }
 
+  // New Supabase publishable keys (sb_publishable_…) go in the apikey header only;
+  // legacy anon keys are JWTs and are also sent as a Bearer token.
+  const headers: Record<string, string> = {
+    apikey: key,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal",
+  };
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+
   const res = await fetch(`${url}/rest/v1/waitlist`, {
     method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
+    headers,
     body: JSON.stringify({ name, email, role, institution: institution || null }),
   });
 
