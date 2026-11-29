@@ -8,17 +8,15 @@ import os
 from dataclasses import dataclass
 
 from Bio import Entrez, SeqIO
-import Bio.Entrez.Parser  # noqa: F401  (needed for the cache-directory override)
+
+# Serverless hosts (e.g. Vercel) have a read-only home directory. Biopython creates its
+# NCBI DTD/XSD cache under ~/.config when its parser is first imported and only tolerates
+# PermissionError, not "read-only file system", so point the cache at /tmp first.
+if not os.access(os.path.expanduser("~"), os.W_OK):
+    Entrez.local_cache = "/tmp/biopython"
 
 
 def configure(email: str | None = None, api_key: str | None = None) -> None:
-    # Serverless hosts have a read-only home directory; cache NCBI DTD/XSD files in /tmp instead.
-    try:
-        home = os.path.expanduser("~")
-        if not os.access(home, os.W_OK):
-            Entrez.Parser.DataHandler.directory = "/tmp/biopython"
-    except Exception:
-        pass
     Entrez.email = email or os.getenv("NCBI_EMAIL") or "bionexus-app@example.org"
     key = api_key or os.getenv("NCBI_API_KEY")
     if key:

@@ -14,6 +14,10 @@ from typing import Literal
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "_lib"))
 
+# Read-only home on serverless hosts: give libraries a writable HOME before they import.
+if not os.access(os.path.expanduser("~"), os.W_OK):
+    os.environ["HOME"] = "/tmp"
+
 import Bio  # noqa: E402
 from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
