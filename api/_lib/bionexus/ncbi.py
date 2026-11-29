@@ -8,9 +8,17 @@ import os
 from dataclasses import dataclass
 
 from Bio import Entrez, SeqIO
+import Bio.Entrez.Parser  # noqa: F401  (needed for the cache-directory override)
 
 
 def configure(email: str | None = None, api_key: str | None = None) -> None:
+    # Serverless hosts have a read-only home directory; cache NCBI DTD/XSD files in /tmp instead.
+    try:
+        home = os.path.expanduser("~")
+        if not os.access(home, os.W_OK):
+            Entrez.Parser.DataHandler.directory = "/tmp/biopython"
+    except Exception:
+        pass
     Entrez.email = email or os.getenv("NCBI_EMAIL") or "bionexus-app@example.org"
     key = api_key or os.getenv("NCBI_API_KEY")
     if key:
