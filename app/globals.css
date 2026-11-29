@@ -247,3 +247,25 @@ section { padding: 88px 0; }
   .menu-toggle { display: block; }
   .kv { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- legal pages ---------- */
+.legal h2 { font-size: 1.3rem; margin-top: 32px; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 12px 0 18px; background: var(--card); }
+.legal-table th, .legal-table td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+.legal-table th { background: #eef3f0; font-weight: 600; }
+@media (max-width: 760px) { .legal-table { display: block; overflow-x: auto; } }
+
+/* ---------- light forms (feedback) ---------- */
+.form-light label { display: grid; gap: 6px; font-weight: 600; font-size: 0.92rem; color: var(--ink-2); }
+.form-light input, .form-light select, .form-light textarea {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-weight: 400;
+}
+.form-light textarea { font-family: var(--sans); font-size: 0.95rem; }
+.form-light input::placeholder, .form-light textarea::placeholder { color: var(--muted); }
+.form-light .msg.err { color: #a23b2c; }
+.rating { border: 0; padding: 0; margin: 0; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.rating legend { font-weight: 600; font-size: 0.92rem; color: var(--ink-2); margin-bottom: 6px; width: 100%; }
+.rating button { background: none; border: 0; font-size: 1.7rem; line-height: 1; color: #c9d3cf; cursor: pointer; padding: 2px; }
+.rating button.on { color: #e3a21a; }
+.consent { font-size: 0.8rem; color: #8aa9a6; margin: 0; }
+.consent a { color: #b9d3d0; }

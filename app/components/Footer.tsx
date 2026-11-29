@@ -32,6 +32,9 @@ export default function Footer() {
             <h5>Company</h5>
             <Link href="/about">About BioNexus</Link>
             <Link href="/#waitlist">Early access</Link>
+            <Link href="/feedback">Send feedback</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms of Use</Link>
             {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}
           </div>
         </div>

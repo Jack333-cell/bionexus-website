@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 const roles = [
@@ -46,6 +47,10 @@ export default function WaitlistForm() {
       <input name="institution" placeholder="University / organisation (optional)" maxLength={200} />
       {/* honeypot field for bots */}
       <input name="website" tabIndex={-1} autoComplete="off" style={{ display: "none" }} />
+      <p className="consent">
+        By joining you agree to receive BioNexus updates and to our <Link href="/privacy">Privacy Policy</Link>.
+        You can ask to be removed at any time.
+      </p>
       <button className="btn btn-primary" disabled={state.kind === "sending"} type="submit">
         {state.kind === "sending" ? "Joining…" : "Join early access"}
       </button>

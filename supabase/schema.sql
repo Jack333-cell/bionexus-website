@@ -24,3 +24,22 @@ create policy "anon can join waitlist"
   on public.waitlist for insert
   to anon
   with check (true);
+
+
+-- ---------------------------------------------------------------------------
+-- Feedback from the website and app (insert-only for the public site)
+create table if not exists public.feedback (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  kind        text not null check (char_length(kind) <= 40),
+  feature     text not null default 'General' check (char_length(feature) <= 40),
+  rating      smallint check (rating between 1 and 5),
+  message     text not null check (char_length(message) between 5 and 4000),
+  email       text check (email is null or email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  source      text not null default 'website' check (source in ('website', 'app'))
+);
+
+alter table public.feedback enable row level security;
+grant insert on public.feedback to anon;
+drop policy if exists "anon can send feedback" on public.feedback;
+create policy "anon can send feedback" on public.feedback for insert to anon with check (true);
