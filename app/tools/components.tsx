@@ -71,7 +71,7 @@ export function Metric({ label, value, hint }: { label: string; value: React.Rea
 }
 
 // ---------------- charts (lightweight SVG, drawn from computed data only) ----------------
-export function BarChart({ data, colors, unit = "", height = 200 }: {
+export function BarChart({ data, colors, unit = "", height = 110 }: {
   data: { label: string; value: number }[]; colors?: Record<string, string>; unit?: string; height?: number;
 }) {
   const max = Math.max(...data.map((d) => d.value), 1);

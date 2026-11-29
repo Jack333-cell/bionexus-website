@@ -38,7 +38,7 @@ export default function FeaturesPage() {
                   <span className="small">Engine: <b>{f.engine}</b></span>
                 </div>
                 {f.status === "Live in app" && (
-                  <a href={site.appUrl} className="btn btn-primary btn-sm" style={{ marginTop: 14 }} target="_blank" rel="noopener">Open in the app ↗</a>
+                  <a href={site.appUrl} className="btn btn-primary btn-sm" style={{ marginTop: 14 }}>Open in the app</a>
                 )}
               </div>
             </article>

@@ -12,7 +12,8 @@ export const site = {
   supportEmail: "support@bionexus.co.ke",
   founder: "Jack Odoyo Otieno",
   github: "https://github.com/Jack333-cell",
-  appUrl: "https://bionexus-app.streamlit.app",
+  appUrl: "/tools",
+  streamlitUrl: "https://bionexus-app.streamlit.app",
 };
 
 export const nav = [

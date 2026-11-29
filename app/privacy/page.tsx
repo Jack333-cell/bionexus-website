@@ -18,8 +18,9 @@ export default function PrivacyPage() {
       <h2>1. Who we are</h2>
       <p>
         BioNexus is an early-stage AI platform for biotechnology and bioinformatics, founded and operated by{" "}
-        {site.founder} (“BioNexus”, “we”, “us”). This policy covers this website ({site.url.replace("https://", "")})
-        and the BioNexus analysis app ({site.appUrl.replace("https://", "")}). BioNexus is the data controller
+        {site.founder} (“BioNexus”, “we”, “us”). This policy covers this website ({site.url.replace("https://", "")}), the BioNexus tools at{" "}
+        {site.url.replace("https://", "")}/tools (including the Android app, which opens them), and the earlier beta app at{" "}
+        {site.streamlitUrl.replace("https://", "")}. BioNexus is the data controller
         (Kenya) / data fiduciary (India) for the personal data described here.
       </p>
 
@@ -68,7 +69,7 @@ export default function PrivacyPage() {
 
       <h2>3. Third parties that process data for us</h2>
       <ul>
-        <li><b>Vercel</b> — hosts this website. <b>Streamlit Community Cloud (Snowflake)</b> — hosts the analysis app.</li>
+        <li><b>Vercel</b> — hosts this website and the BioNexus tools, including the analysis server. <b>Streamlit Community Cloud (Snowflake)</b> — hosts the earlier beta app.</li>
         <li><b>Supabase</b> — stores early-access sign-ups and feedback.</li>
         <li>
           <b>AI providers</b> — when you ask for an AI explanation, summary or chat answer, the relevant text (computed

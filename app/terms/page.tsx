@@ -17,7 +17,8 @@ export default function TermsPage() {
     >
       <h2>1. The service</h2>
       <p>
-        BioNexus ({site.url.replace("https://", "")} and {site.appUrl.replace("https://", "")}) is operated by{" "}
+        BioNexus ({site.url.replace("https://", "")}, its tools at /tools, the Android app and the beta app at{" "}
+        {site.streamlitUrl.replace("https://", "")}) is operated by{" "}
         {site.founder}. It provides sequence and protein analysis, literature search, AI explanations and reports for
         education and research. It is a free <b>beta</b>: features may change, pause or be removed, and fair-use limits
         apply.

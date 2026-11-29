@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "BioNexus",
     description:
       "Analyse DNA and proteins, search PubMed and understand results — validated computation with clearly labelled AI explanations.",
-    start_url: "/?source=pwa",
+    start_url: "/tools?source=pwa",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

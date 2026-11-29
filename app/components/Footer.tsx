@@ -22,7 +22,7 @@ export default function Footer() {
           </div>
           <div>
             <h5>Explore</h5>
-            <a href={site.appUrl} target="_blank" rel="noopener">Open the app ↗</a>
+            <a href={site.appUrl}>Open the app</a>
             <Link href="/demo">Live DNA demo</Link>
             <Link href="/#how-it-works">How it works</Link>
             <Link href="/#pricing">Pricing</Link>

@@ -1,0 +1,36 @@
+import Link from "next/link";
+import Label from "../components/Label";
+
+const tiles = [
+  { href: "/tools/dna", icon: "🧬", title: "DNA analysis", text: "GC content, composition, Tm, translation, ORFs, NCBI accessions." },
+  { href: "/tools/protein", icon: "🧪", title: "Protein analysis", text: "MW, pI, charge, instability, GRAVY, ε280, hydropathy." },
+  { href: "/tools/papers", icon: "📄", title: "Paper assistant", text: "Search PubMed, read abstracts, summarise papers or PDFs." },
+  { href: "/tools/assistant", icon: "💬", title: "Ask AI", text: "Molecular biology & bioinformatics questions answered." },
+  { href: "/tools/report", icon: "📑", title: "Report", text: "Download your analyses as a PDF or Markdown report." },
+];
+
+export default function ToolsHome() {
+  return (
+    <>
+      <h1 className="tools-title">BioNexus tools</h1>
+      <p className="small" style={{ marginTop: 0 }}>
+        <Label kind="computed" /> results come from Biopython and NCBI. <Label kind="ai" /> text explains them — verify before use.
+      </p>
+      <div className="tool-tiles">
+        {tiles.map((t) => (
+          <Link key={t.href} href={t.href} className="tool-tile">
+            <span className="tool-icon" aria-hidden="true">{t.icon}</span>
+            <span>
+              <strong>{t.title}</strong>
+              <small>{t.text}</small>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <p className="small" style={{ marginTop: 24 }}>
+        Beta · Fair-use limits apply to AI and database requests. Please don&apos;t upload confidential or patient data.
+        Not for clinical diagnosis. <Link href="/feedback?from=app">Send feedback</Link>
+      </p>
+    </>
+  );
+}
