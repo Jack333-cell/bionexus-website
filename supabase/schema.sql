@@ -1,0 +1,21 @@
+-- BioNexus — Supabase schema for the website's early-access list.
+-- Run in Supabase → SQL Editor.
+
+create table if not exists public.waitlist (
+  id          bigint generated always as identity primary key,
+  name        text not null check (char_length(name) between 1 and 120),
+  email       text not null unique check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  role        text not null check (char_length(role) <= 60),
+  institution text check (char_length(institution) <= 200),
+  created_at  timestamptz not null default now()
+);
+
+alter table public.waitlist enable row level security;
+
+-- The website (anon key) may only INSERT. Nobody can read the list with the anon key;
+-- view sign-ups in the Supabase dashboard (Table Editor).
+drop policy if exists "anon can join waitlist" on public.waitlist;
+create policy "anon can join waitlist"
+  on public.waitlist for insert
+  to anon
+  with check (true);
