@@ -7,7 +7,7 @@ export const site = {
   // Set your real domain once you have one (used for SEO metadata).
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://bionexus-website.vercel.app",
   // Add a public contact email when you have one; leave empty to hide it.
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "2026bionexus@gmail.com",
   founder: "Jack Odoyo Otieno",
   github: "https://github.com/Jack333-cell",
   appUrl: "https://bionexus-app.streamlit.app",
