@@ -140,7 +140,8 @@ def _deseq2(raw: np.ndarray, samples: list[str], ci: list[int], ti: list[int]):
     names = [f"s{k}" for k in range(len(cols))]
     df = pd.DataFrame(np.round(counts[idx]).astype(int).T, index=names, columns=[f"g{i}" for i in idx])
     meta = pd.DataFrame({"condition": ["control"] * len(ci) + ["treatment"] * len(ti)}, index=names)
-    inf = DefaultInference(n_cpus=1)
+    # Serverless hosts have no process pools: use joblib threads (one CPU, so effectively sequential).
+    inf = DefaultInference(n_cpus=1, backend="threading")
     dds = DeseqDataSet(counts=df, metadata=meta, design="~condition", refit_cooks=True, inference=inf, quiet=True)
     dds.deseq2()
     ds = DeseqStats(dds, contrast=["condition", "treatment", "control"], inference=inf, quiet=True)
