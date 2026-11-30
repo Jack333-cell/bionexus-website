@@ -110,24 +110,26 @@ export function LineChart({ x, y, refLines = [], yLabel, xLabel, color = "var(--
   const W = 300, H = 140, P = 26;
   const minY = Math.min(...y, ...refLines.map((r) => r.y)), maxY = Math.max(...y, ...refLines.map((r) => r.y));
   const span = maxY - minY || 1;
-  const sx = (v: number) => P + ((v - x[0]) / ((x[x.length - 1] - x[0]) || 1)) * (W - P - 6);
+  // Left margin wide enough for the longest y-axis label (e.g. "-204.6"), so nothing is clipped.
+  const PL = Math.max(P, 8 + 5.4 * Math.max(maxY.toFixed(1).length, minY.toFixed(1).length));
+  const sx = (v: number) => PL + ((v - x[0]) / ((x[x.length - 1] - x[0]) || 1)) * (W - PL - 6);
   const sy = (v: number) => H - P + 6 - ((v - minY) / span) * (H - P - 6);
   const path = x.map((xv, i) => `${i ? "L" : "M"}${sx(xv).toFixed(1)},${sy(y[i]).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${yLabel} by ${xLabel}`}>
-      <line x1={P} y1={H - P + 6} x2={W - 6} y2={H - P + 6} className="axis" />
-      <line x1={P} y1={6} x2={P} y2={H - P + 6} className="axis" />
+      <line x1={PL} y1={H - P + 6} x2={W - 6} y2={H - P + 6} className="axis" />
+      <line x1={PL} y1={6} x2={PL} y2={H - P + 6} className="axis" />
       {refLines.map((r) => (
         <g key={r.label}>
-          <line x1={P} x2={W - 6} y1={sy(r.y)} y2={sy(r.y)} className="ref-line" />
+          <line x1={PL} x2={W - 6} y1={sy(r.y)} y2={sy(r.y)} className="ref-line" />
           <text x={W - 8} y={sy(r.y) - 2} textAnchor="end" className="chart-label">{r.label}</text>
         </g>
       ))}
       <path d={path} fill="none" stroke={color} strokeWidth="1.6" />
-      <text x={P} y={H - 4} className="chart-label">{x[0]}</text>
+      <text x={PL} y={H - 4} className="chart-label">{x[0]}</text>
       <text x={W - 6} y={H - 4} textAnchor="end" className="chart-label">{x[x.length - 1]} {xLabel}</text>
-      <text x={P - 3} y={sy(maxY) + 3} textAnchor="end" className="chart-label">{maxY.toFixed(1)}</text>
-      <text x={P - 3} y={sy(minY)} textAnchor="end" className="chart-label">{minY.toFixed(1)}</text>
+      <text x={PL - 3} y={sy(maxY) + 3} textAnchor="end" className="chart-label">{maxY.toFixed(1)}</text>
+      <text x={PL - 3} y={sy(minY)} textAnchor="end" className="chart-label">{minY.toFixed(1)}</text>
     </svg>
   );
 }
