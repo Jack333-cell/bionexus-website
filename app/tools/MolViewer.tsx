@@ -28,11 +28,12 @@ export default function MolViewer({ models, height = 340, surface = false, label
           const s = style === "auto" ? (m.style || "cartoon") : style;
           const sel = { model: mdl };
           if (s === "cartoon") {
-            v.setStyle(sel, { cartoon: { color: m.color || "spectrum" } });
+            // With a docked ligand on top, keep the protein slightly see-through so the ligand stays visible.
+            v.setStyle(sel, { cartoon: { color: m.color || "spectrum", opacity: models.length > 1 ? 0.75 : 1 } });
             v.setStyle({ model: mdl, hetflag: true }, { stick: { colorscheme: "greenCarbon", radius: 0.25 } });
             v.setStyle({ model: mdl, resn: "HOH" }, {});
           } else if (s === "stick") {
-            v.setStyle(sel, { stick: { colorscheme: i === 0 && models.length > 1 ? "whiteCarbon" : "greenCarbon", radius: 0.2 } });
+            v.setStyle(sel, { stick: { colorscheme: i === 0 && models.length > 1 ? "whiteCarbon" : "magentaCarbon", radius: i > 0 ? 0.32 : 0.2 } });
           } else {
             v.setStyle(sel, { sphere: { colorscheme: "Jmol" } });
           }
@@ -43,7 +44,7 @@ export default function MolViewer({ models, height = 340, surface = false, label
         if (models.length > 1) {
           // Protein + ligand: centre on the ligand (last model) with the pocket around it.
           v.zoomTo({ model: v.getModel(models.length - 1) });
-          v.zoom(0.45);
+          v.zoom(0.22);
         } else v.zoomTo();
         v.render();
         setErr("");
