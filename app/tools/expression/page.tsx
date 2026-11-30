@@ -260,7 +260,7 @@ export default function ExpressionPage() {
           </div>
           <div className="row-wrap" style={{ marginTop: 12 }}>
             <button className="btn btn-primary" disabled={!ready || busy} onClick={run}>
-              {busy ? (method === "deseq2" ? "Running DESeq2 (up to 2 min)…" : "Analysing…") : "Run analysis"}
+              {busy ? (method === "deseq2" ? "Running DESeq2 (1–3 min for a full genome)…" : "Analysing…") : "Run analysis"}
             </button>
             <span className="small">Control: {control.length} · Treatment: {treatment.length}</span>
           </div>
