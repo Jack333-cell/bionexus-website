@@ -1,9 +1,9 @@
 /* BioNexus service worker — offline fallback and fast repeat visits.
    Strategy: pages = network-first (always fresh), falling back to cache, then /offline.
    Static assets (_next/static, icons) = cache-first. API calls are never cached. */
-const VERSION = "bionexus-v1";
+const VERSION = "bionexus-v3-icons";
 const OFFLINE_URL = "/offline";
-const PRECACHE = [OFFLINE_URL, "/", "/demo", "/icon-192.png", "/icon-512.png", "/favicon.svg"];
+const PRECACHE = [OFFLINE_URL, "/", "/demo", "/icon-192.png", "/icon-512.png", "/favicon.png", "/logo-mark-transparent.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

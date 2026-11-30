@@ -378,3 +378,16 @@ details.paper summary b, details.paper p { overflow-wrap: anywhere; }
 .msa-row { display: flex; white-space: pre; }
 .msa-name { position: sticky; left: 0; background: #fff; min-width: 9.5em; padding-right: 8px; color: var(--ink-2, #444); z-index: 1; }
 .msa-seq span { display: inline-block; width: 0.62em; text-align: center; }
+
+/* About page brand block */
+.brand-block { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 18px auto 28px;
+  padding: 24px 16px; background: #fff; border: 1px solid var(--line); border-radius: 20px; max-width: 560px; }
+.brand-block img { width: 96px; height: 96px; }
+.brand-block p { margin: 0; }
+.brand-name { font-size: clamp(2rem, 6vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; color: #0097B2; margin-top: 8px !important; }
+.brand-tagline { font-size: 1.08rem; font-weight: 600; color: var(--ink, #0b2b30); margin-top: 6px !important; }
+.brand-sub { font-size: 0.95rem; color: var(--muted, #5b7472); margin-top: 4px !important; }
+.site-footer .brand-mark { background: #fff; border-radius: 8px; padding: 2px; }
+.page-hero .brand-block .brand-name { color: #0097B2; opacity: 1; }
+.page-hero .brand-block .brand-tagline { color: #0b2b30; opacity: 1; }
+.page-hero .brand-block .brand-sub { color: #46615f; opacity: 1; }

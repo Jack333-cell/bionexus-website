@@ -5,7 +5,10 @@
   "server": {
     "url": "https://bionexus.co.ke/tools?source=android",
     "cleartext": false,
-    "allowNavigation": ["bionexus.co.ke", "www.bionexus.co.ke"],
+    "allowNavigation": [
+      "bionexus.co.ke",
+      "www.bionexus.co.ke"
+    ],
     "errorPath": "offline.html"
   },
   "android": {
@@ -18,10 +21,14 @@
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#062A30",
+      "backgroundColor": "#FFFFFF",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE"
     },
-    "StatusBar": { "style": "DARK", "backgroundColor": "#062A30", "overlaysWebView": false }
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#062A30",
+      "overlaysWebView": false
+    }
   }
 }

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: site.description,
   keywords: ["bioinformatics", "biotechnology", "DNA analysis", "protein analysis", "BLAST", "gene expression", "AI research assistant", "Biopython"],
   openGraph: { title: site.name, description: site.description, type: "website" },
-  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/favicon.png", type: "image/png" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "BioNexus", statusBarStyle: "black-translucent" },
   applicationName: "BioNexus",
 };
