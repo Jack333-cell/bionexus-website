@@ -17,10 +17,9 @@ export default function AboutPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-mark-transparent.png" width={96} height={96} alt="BioNexus logo: a DNA double helix with molecular nodes" />
             <p className="brand-name">BioNexus</p>
-            <p className="brand-tagline">Connecting Biology. Empowering Intelligence.</p>
             <p className="brand-sub">AI-powered Biotechnology &amp; Bioinformatics Platform</p>
           </div>
-          <h1>Making bioinformatics understandable — without guessing</h1>
+          <h1>Connecting Biology. Empowering Intelligence.</h1>
           <p>BioNexus is an AI startup building tools for the biotechnology community.</p>
         </div>
       </div>
