@@ -364,3 +364,17 @@ svg.chart[viewBox^="0 0 300"] .chart-label { font-size: 8px; }
 .cover-bar span { display: block; height: 100%; border-radius: 3px; }
 .alignment { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; line-height: 1.35;
   background: var(--paper-2, #f3f6f4); padding: 10px; border-radius: 10px; overflow-x: auto; white-space: pre; }
+
+/* Database lookups */
+.result-row { text-align: left; background: var(--paper, #fff); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font: inherit; color: inherit; cursor: pointer; line-height: 1.35; }
+.result-row:hover, .result-row:focus-visible { border-color: var(--teal, #0f8b8d); }
+.link-btn { background: none; border: 0; padding: 0 4px 0 0; color: var(--teal, #0f8b8d); text-decoration: underline; cursor: pointer; font: inherit; }
+details.paper summary b, details.paper p { overflow-wrap: anywhere; }
+
+/* Alignment viewer */
+.msa { overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; line-height: 1.45;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; }
+.msa-row { display: flex; white-space: pre; }
+.msa-name { position: sticky; left: 0; background: #fff; min-width: 9.5em; padding-right: 8px; color: var(--ink-2, #444); z-index: 1; }
+.msa-seq span { display: inline-block; width: 0.62em; text-align: center; }

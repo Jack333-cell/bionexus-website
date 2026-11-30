@@ -68,8 +68,8 @@ export const features: Feature[] = [
     title: "Gene expression analysis",
     summary: "Upload expression tables, run statistics and explore volcano plots and heatmaps.",
     detail:
-      "Upload a gene × sample table, assign control and treatment samples and get log2 fold changes, Welch's t-tests and Benjamini–Hochberg FDR, with a volcano plot, MA plot, heatmap and a full results CSV. Raw RNA-seq counts are CPM-normalised; confirm publication results with DESeq2 or edgeR.",
-    engine: "NumPy + SciPy (Welch's t-test, BH FDR)",
+      "Upload a gene × sample table or import a study straight from NCBI GEO (NCBI-generated RNA-seq counts or microarray series matrices). Run DESeq2 (PyDESeq2) on raw counts or Welch's t-test on normalised data; get a volcano plot, MA plot, heatmap, sample PCA with k-means (scikit-learn), Reactome and Gene Ontology enrichment with links to KEGG maps, and ready-to-run R and Python scripts.",
+    engine: "PyDESeq2 (DESeq2 method), SciPy, scikit-learn, Reactome, g:Profiler",
     labels: ["computed", "ai"],
     status: "Live",
     icon: "chart",
@@ -99,6 +99,53 @@ export const features: Feature[] = [
     icon: "viz",
   },
   {
+    slug: "databases",
+    href: "/tools/databases",
+    title: "Biological databases",
+    summary: "UniProt, the Protein Data Bank, ClinVar and PubChem in one place, with a 3D structure viewer.",
+    detail:
+      "Look up proteins in UniProtKB (function, domains, GO terms, diseases, structures), open any PDB entry in an interactive 3D viewer, search ClinVar for clinically interpreted variants, and get PubChem compound properties with Lipinski's rule of five and a 3D conformer. Records link to each other and to the analysis tools.",
+    engine: "UniProt REST, RCSB PDB Data API, NCBI E-utilities, PubChem PUG REST, 3Dmol.js",
+    labels: ["data"],
+    status: "Live",
+    icon: "database",
+  },
+  {
+    slug: "phylogenetics",
+    href: "/tools/phylogeny",
+    title: "Phylogenetics (MEGA-style)",
+    summary: "Align sequences with Clustal Omega and build neighbour-joining or UPGMA trees with bootstrap support.",
+    detail:
+      "Paste FASTA or fetch accessions from NCBI, align with Clustal Omega (EMBL-EBI), choose p-distance, Jukes–Cantor or Poisson distances, and build NJ or UPGMA trees with up to 1,000 bootstrap replicates. Export the tree as Newick and the alignment as a MEGA .meg file.",
+    engine: "Clustal Omega (EMBL-EBI), Biopython Bio.Phylo",
+    labels: ["computed"],
+    status: "Live",
+    icon: "tree",
+  },
+  {
+    slug: "docking",
+    href: "/tools/docking",
+    title: "Molecular docking",
+    summary: "AutoDock Vina docking that runs in your own browser — no installation, nothing uploaded.",
+    detail:
+      "Load a receptor from the PDB, pick a ligand from PubChem (or upload your own), set the binding box around a bound ligand, and dock with AutoDock Vina 1.2 compiled to WebAssembly (Webina). Inspect poses and contact residues in 3D and download the results.",
+    engine: "AutoDock Vina 1.2.3 (Webina), Open Babel",
+    labels: ["computed"],
+    status: "Live",
+    icon: "dock",
+  },
+  {
+    slug: "code-export",
+    title: "Reproducible R & Python",
+    summary: "Every major analysis comes with a ready-to-run R and Python script.",
+    detail:
+      "DNA, protein, gene expression and phylogenetics results include a script (Biostrings, DESeq2, ape/phangorn in R; Biopython, PyDESeq2, SciPy, scikit-learn in Python) that reproduces the analysis on your own computer — for theses, supervisors and reviewers.",
+    engine: "Generated R and Python scripts",
+    labels: ["computed"],
+    status: "Live",
+    icon: "code",
+  },
+  {
     slug: "reports",
     href: "/tools/report",
     title: "Research report generator",
@@ -116,7 +163,7 @@ export const pipeline = [
   { title: "Upload", text: "A researcher pastes or uploads a DNA sequence, protein or dataset.", label: "data" },
   { title: "Validate", text: "BioNexus checks the format and alphabet before anything runs.", label: "computed" },
   { title: "Compute", text: "Python and Biopython calculate the properties exactly.", label: "computed" },
-  { title: "Query databases", text: "NCBI, PubMed and BLAST are queried when needed.", label: "data" },
+  { title: "Query databases", text: "NCBI, GEO, UniProt, PDB, ClinVar, PubChem and BLAST are queried when needed.", label: "data" },
   { title: "Explain", text: "An AI model explains the results it is given — in plain language.", label: "ai" },
   { title: "Report", text: "Download a report that keeps results and explanations separate.", label: "computed" },
 ] as const;
@@ -130,14 +177,15 @@ export const audience = [
 ];
 
 export const stack = [
-  { role: "Language", tool: "Python" },
+  { role: "Languages", tool: "Python · R scripts" },
   { role: "AI explanations", tool: "Gemini · Groq" },
-  { role: "Biological databases", tool: "NCBI · PubMed · EMBL-EBI · UniProt" },
+  { role: "Biological databases", tool: "NCBI · GEO · ClinVar · PubChem · UniProt · PDB" },
   { role: "Sequence analysis", tool: "Biopython" },
-  { role: "Analysis tools", tool: "FastAPI · Biopython · SciPy" },
+  { role: "Statistics & ML", tool: "PyDESeq2 · SciPy · scikit-learn" },
+  { role: "Docking & structures", tool: "AutoDock Vina (Webina) · 3Dmol.js" },
   { role: "Website", tool: "Next.js" },
   { role: "Database & auth", tool: "Supabase" },
-  { role: "Visualisation", tool: "SVG charts" },
+  { role: "Pathways", tool: "Reactome · Gene Ontology" },
 ];
 
 export const faqs = [

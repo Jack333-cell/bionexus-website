@@ -6,9 +6,12 @@ feed the AI altered numbers.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import re
+
+import requests
 import sys
 from dataclasses import asdict
 from typing import Literal
@@ -20,11 +23,11 @@ if not os.access(os.path.expanduser("~"), os.W_OK):
     os.environ["HOME"] = "/tmp"
 
 import Bio  # noqa: E402
-from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
+from fastapi import Query, FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, blast, dna, expression, limits, ncbi, protein, report, viz  # noqa: E402
+from bionexus import __version__, ai, blast, dbs, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, viz  # noqa: E402
 
 ncbi.configure()
 
@@ -184,6 +187,52 @@ def visualise(body: VizIn):
         raise ApiError(400, str(e)) from e
 
 
+# ---------------------------------------------------------------- database lookups
+def _lookup(fn, req: Request, kind: str = "ncbi"):
+    _consume(kind, req)
+    try:
+        return fn()
+    except dbs.LookupError_ as e:
+        raise ApiError(404, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "The database didn't respond. Please try again in a moment.", str(e)[:300]) from e
+
+
+@app.get("/api/py/uniprot/search")
+def uniprot_search(req: Request, q: str = Query(..., max_length=200), organism: str = Query("", max_length=80),
+                   reviewed: bool = True):
+    return {"results": _lookup(lambda: dbs.uniprot_search(q, organism, reviewed), req, "lookup"),
+            "source": "UniProtKB", "label": "database"}
+
+
+@app.get("/api/py/uniprot/{acc}")
+def uniprot_entry(acc: str, req: Request):
+    if not dbs.ACC_RE.match(acc):
+        raise ApiError(400, "That isn't a UniProt accession (e.g. P01308).")
+    return _lookup(lambda: dbs.uniprot_detail(acc), req, "lookup")
+
+
+@app.get("/api/py/pdb/search")
+def pdb_search(req: Request, q: str = Query(..., max_length=200)):
+    return {"results": _lookup(lambda: dbs.pdb_search(q), req, "lookup"), "source": "RCSB PDB", "label": "database"}
+
+
+@app.get("/api/py/pdb/{pdb_id}")
+def pdb_entry(pdb_id: str, req: Request):
+    return _lookup(lambda: dbs.pdb_detail(pdb_id), req, "lookup")
+
+
+@app.get("/api/py/clinvar")
+def clinvar(req: Request, q: str = Query(..., max_length=200),
+            significance: Literal["", "pathogenic", "likely_pathogenic", "uncertain", "benign", "likely_benign", "conflicting"] = ""):
+    return _lookup(lambda: dbs.clinvar_search(q, significance), req)
+
+
+@app.get("/api/py/pubchem")
+def pubchem(req: Request, q: str = Query(..., max_length=500), kind: Literal["auto", "name", "cid", "smiles"] = "auto"):
+    return _lookup(lambda: dbs.pubchem_compound(q, kind), req)
+
+
 # ---------------------------------------------------------------- BLAST (runs on NCBI's servers)
 class BlastIn(BaseModel):
     text: str = Field(max_length=MAX_TEXT)
@@ -285,22 +334,54 @@ def blast_explain(body: BlastExplainIn, req: Request):
 
 
 # ---------------------------------------------------------------- gene expression
+class GeoSource(BaseModel):
+    gse: str = Field(pattern=r"^GSE\d{2,8}$")
+    source: str = Field(max_length=120)
+    organism: str = Field("", max_length=120)
+
+
 class ExpressionIn(BaseModel):
-    text: str = Field(max_length=4_200_000)
+    text: str = Field("", max_length=4_200_000)
+    geo: GeoSource | None = None
     control: list[str] = Field(min_length=2, max_length=200)
     treatment: list[str] = Field(min_length=2, max_length=200)
     data_type: Literal["auto", "counts", "log", "linear"] = "auto"
+    method: Literal["welch", "deseq2"] = "welch"
     log2fc: float = Field(1.0, ge=0, le=10)
     fdr: float = Field(0.05, gt=0, le=1)
     min_mean: float = Field(0.0, ge=0, le=1e6)
 
 
+_expr_cache: dict[str, dict] = {}
+
+
 def _expression(body: ExpressionIn) -> dict:
+    key = hashlib.sha1(body.model_dump_json(exclude={"context"}).encode()).hexdigest()
+    if key in _expr_cache:  # e.g. the AI explanation right after an analysis: reuse, don't recompute DESeq2
+        return _expr_cache[key]
+    res = _expression_run(body)
+    _expr_cache[key] = res
+    while len(_expr_cache) > 6:
+        _expr_cache.pop(next(iter(_expr_cache)))
+    return res
+
+
+def _expression_run(body: ExpressionIn) -> dict:
     try:
+        if body.geo:
+            genes, samples, raw, kind, note = geo.load(body.geo.gse, body.geo.source, body.geo.organism)
+            return expression.analyse_matrix(genes, samples, raw, body.control, body.treatment,
+                                             "counts" if kind == "counts" and body.data_type == "auto" else body.data_type,
+                                             body.log2fc, body.fdr, body.min_mean, body.method,
+                                             f"GEO {body.geo.gse} — {note}")
+        if not body.text.strip():
+            raise expression.ExpressionError("Upload a table or choose a GEO dataset.")
         return expression.analyse(body.text, body.control, body.treatment, body.data_type,
-                                  body.log2fc, body.fdr, body.min_mean)
-    except expression.ExpressionError as e:
+                                  body.log2fc, body.fdr, body.min_mean, body.method)
+    except (expression.ExpressionError, geo.GeoError) as e:
         raise ApiError(400, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "Couldn't download the GEO data from NCBI. Please try again.", str(e)[:300]) from e
 
 
 @app.get("/api/py/expression/example")
@@ -318,12 +399,145 @@ class ExpressionExplainIn(ExpressionIn):
     context: str = Field("", max_length=1000)
 
 
+@app.get("/api/py/geo/search")
+def geo_search(req: Request, q: str = Query(..., max_length=200), organism: str = Query("", max_length=80), rnaseq: bool = False):
+    _consume("ncbi", req)
+    try:
+        return {"results": geo.search(q, organism, rnaseq), "source": "NCBI GEO", "label": "database"}
+    except geo.GeoError as e:
+        raise ApiError(400, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "NCBI GEO didn't respond. Please try again.", str(e)[:300]) from e
+
+
+@app.get("/api/py/geo/{gse}")
+def geo_series(gse: str, req: Request):
+    _consume("ncbi", req)
+    try:
+        return geo.series(gse)
+    except geo.GeoError as e:
+        raise ApiError(404, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "NCBI GEO didn't respond. Please try again.", str(e)[:300]) from e
+
+
+class EnrichIn(BaseModel):
+    genes: list[str] = Field(min_length=3, max_length=3000)
+    organism: str = Field("hsapiens", max_length=20)
+    background: list[str] | None = Field(None, max_length=60000)
+
+
+@app.get("/api/py/enrich/organisms")
+def enrich_organisms():
+    return {k: v[0] for k, v in enrich.ORGANISMS.items()}
+
+
+@app.post("/api/py/enrich")
+def enrichment(body: EnrichIn, req: Request):
+    _consume("ncbi", req)
+    try:
+        return enrich.run(body.genes, body.organism, body.background)
+    except enrich.EnrichError as e:
+        raise ApiError(400, str(e)) from e
+
+
 @app.post("/api/py/expression/explain")
 def expression_explain(body: ExpressionExplainIn, req: Request):
     # Recomputed here so the AI only sees numbers this server produced.
     r = _expression(body)
     return _ai_call(ai.explain_results, req, "two-group differential gene expression",
                     expression.summary_for_ai(r), body.context)
+
+
+# ---------------------------------------------------------------- phylogenetics (MSA + trees)
+class PhyloFetchIn(BaseModel):
+    accessions: list[str] = Field(min_length=1, max_length=30)
+    db: Literal["nucleotide", "protein"] = "protein"
+
+
+@app.post("/api/py/phylo/fetch")
+def phylo_fetch(body: PhyloFetchIn, req: Request):
+    _consume("ncbi", req)
+    out, failed = [], []
+    for acc in body.accessions:
+        acc = acc.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.]{3,30}", acc):
+            failed.append(acc)
+            continue
+        try:
+            rid, desc, seq = ncbi.fetch_sequence(acc, db=body.db)
+            org = re.search(r"\[([^\]]+)\]\s*$", desc)
+            sp = re.match(r"^(?:sp|tr)\|[^|]+\|(\S+)", rid)
+            if sp:
+                label = sp.group(1)                                   # e.g. INS_HUMAN
+            elif org:
+                label = f"{org.group(1).replace(' ', '_')}_{rid}"     # e.g. Homo_sapiens_NM_000207.3
+            else:
+                label = rid
+            out.append(f">{re.sub(r'[^A-Za-z0-9_.-]', '_', label)} {desc}\n{seq}")
+        except Exception:  # noqa: BLE001
+            failed.append(acc)
+    if not out:
+        raise ApiError(404, "None of those accessions could be fetched from NCBI.")
+    return {"fasta": "\n".join(out), "failed": failed, "label": "database"}
+
+
+class PhyloAlignIn(BaseModel):
+    fasta: str = Field(max_length=MAX_TEXT)
+
+
+@app.post("/api/py/phylo/align")
+def phylo_align(body: PhyloAlignIn, req: Request):
+    try:
+        phylo.clean_records(body.fasta)
+    except phylo.PhyloError as e:
+        raise ApiError(400, str(e)) from e
+    _consume("blast", req)  # shares the fair-use budget for jobs run at EMBL-EBI
+    try:
+        return phylo.submit(body.fasta)
+    except phylo.PhyloError as e:
+        raise ApiError(502, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "Couldn't reach EMBL-EBI for the alignment.", str(e)[:300]) from e
+
+
+_aln_cache: dict[str, str] = {}
+
+
+@app.get("/api/py/phylo/{job}/status")
+def phylo_status(job: str):
+    if not phylo.JOB_RE.match(job):
+        raise ApiError(400, "Unknown alignment job.")
+    if job in _aln_cache:
+        return {"status": "FINISHED"}
+    try:
+        return {"status": phylo.status(job)}
+    except requests.RequestException as e:
+        raise ApiError(502, "Couldn't reach EMBL-EBI.", str(e)[:300]) from e
+
+
+class PhyloTreeIn(BaseModel):
+    job: str = Field(pattern=r"^clustalo-[A-Za-z0-9-]{10,80}$")
+    stype: Literal["dna", "protein"]
+    method: Literal["nj", "upgma"] = "nj"
+    model: Literal["p", "jc", "poisson"] = "p"
+    bootstrap: int = Field(0, ge=0, le=1000)
+
+
+@app.post("/api/py/phylo/tree")
+def phylo_tree(body: PhyloTreeIn):
+    try:
+        if body.job not in _aln_cache:
+            if phylo.status(body.job) != "FINISHED":
+                raise ApiError(409, "The alignment isn't finished yet.")
+            _aln_cache[body.job] = phylo.fetch_alignment(body.job)
+            while len(_aln_cache) > 50:
+                _aln_cache.pop(next(iter(_aln_cache)))
+        return phylo.build(_aln_cache[body.job], body.stype, body.method, body.model, body.bootstrap)
+    except requests.RequestException as e:
+        raise ApiError(502, "Couldn't download the alignment from EMBL-EBI.", str(e)[:300]) from e
+    except ValueError as e:
+        raise ApiError(400, f"Couldn't build a tree from this alignment: {e}") from e
 
 
 # ---------------------------------------------------------------- PubMed

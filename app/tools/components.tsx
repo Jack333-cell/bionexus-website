@@ -12,8 +12,11 @@ const TOOLS = [
   { href: "/tools/dna", label: "DNA", icon: "🧬" },
   { href: "/tools/protein", label: "Protein", icon: "🧪" },
   { href: "/tools/blast", label: "BLAST", icon: "🔎" },
-  { href: "/tools/visualise", label: "Charts", icon: "📊" },
+  { href: "/tools/databases", label: "Databases", icon: "🗄️" },
   { href: "/tools/expression", label: "Express.", icon: "🔥" },
+  { href: "/tools/phylogeny", label: "Trees", icon: "🌳" },
+  { href: "/tools/docking", label: "Docking", icon: "⚗️" },
+  { href: "/tools/visualise", label: "Charts", icon: "📊" },
   { href: "/tools/papers", label: "Papers", icon: "📄" },
   { href: "/tools/assistant", label: "Ask AI", icon: "💬" },
   { href: "/tools/report", label: "Report", icon: "📑" },
@@ -212,9 +215,9 @@ export function ChartCard({ title, note, file, csv, children }: {
 export type ScatterPoint = { x: number; y: number; group: string; label?: string };
 
 /** Scatter plot (volcano / MA) drawn from computed values. Labels the given points. */
-export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLines = [], labelled = [] }: {
+export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLines = [], labelled = [], radius }: {
   points: ScatterPoint[]; colors: Record<string, string>; xLabel: string; yLabel: string;
-  vLines?: number[]; hLines?: number[]; labelled?: ScatterPoint[];
+  vLines?: number[]; hLines?: number[]; labelled?: ScatterPoint[]; radius?: number;
 }) {
   if (!points.length) return null;
   const W = 320, H = 220, L = 34, B = 26, T = 8, R = 8;
@@ -233,7 +236,7 @@ export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLin
       {vLines.map((v) => <line key={`v${v}`} x1={sx(v)} x2={sx(v)} y1={T} y2={H - B} className="ref-line" />)}
       {hLines.map((h) => <line key={`h${h}`} x1={L} x2={W - R} y1={sy(h)} y2={sy(h)} className="ref-line" />)}
       {ordered.map((p, i) => (
-        <circle key={i} cx={sx(p.x).toFixed(1)} cy={sy(p.y).toFixed(1)} r={p.group === "ns" ? 1.1 : 1.6}
+        <circle key={i} cx={sx(p.x).toFixed(1)} cy={sy(p.y).toFixed(1)} r={radius ?? (p.group === "ns" ? 1.1 : 1.6)}
           fill={colors[p.group] || "#888"} opacity={p.group === "ns" ? 0.45 : 0.9} />
       ))}
       {labelled.map((p) => (
@@ -250,14 +253,15 @@ export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLin
 }
 
 /** Heatmap of z-scores (blue = low, red = high). */
-export function Heatmap({ rows, samples, groups }: {
-  rows: { gene: string; z: (number | null)[] }[]; samples: string[]; groups: string[];
+export function Heatmap({ rows, samples, groups, range = [-2, 2] }: {
+  rows: { gene: string; z: (number | null)[] }[]; samples: string[]; groups: string[]; range?: [number, number];
 }) {
   if (!rows.length) return null;
   const cell = 12, labelW = 62, top = 46, W = labelW + samples.length * cell + 6, H = top + rows.length * cell + 4;
   const color = (z: number | null) => {
     if (z === null) return "#dddddd";
-    const v = Math.max(-2, Math.min(2, z)) / 2;
+    const mid = (range[0] + range[1]) / 2, half = (range[1] - range[0]) / 2 || 1;
+    const v = Math.max(-1, Math.min(1, (z - mid) / half));
     const mix = (a: number, b: number) => Math.round(a + (b - a) * Math.abs(v));
     return v >= 0 ? `rgb(${mix(247, 192)},${mix(247, 57)},${mix(247, 43)})` : `rgb(${mix(247, 31)},${mix(247, 111)},${mix(247, 178)})`;
   };

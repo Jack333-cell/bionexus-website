@@ -5,6 +5,9 @@ import Label from "../../components/Label";
 import { AddToReport, AiPanel, ChartCard, ErrorBox, Heatmap, Metric, ScatterChart, saveBlob } from "../components";
 import type { ScatterPoint } from "../components";
 import { api, mdTable } from "../lib";
+import Enrichment, { guessOrganism } from "./Enrichment";
+import GeoPicker, { type GeoChoice } from "./GeoPicker";
+import CodeExport from "../CodeExport";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -15,7 +18,9 @@ type Columns = {
 type ExprResult = {
   genes_total: number; genes_tested: number; samples: string[]; control: string[]; treatment: string[];
   data_type_detected: string; data_type_used: string; thresholds: { log2fc: number; fdr: number; min_mean: number };
-  up: number; down: number; columns: Columns; method: string; software: string;
+  up: number; down: number; columns: Columns; method: string; software: string; method_id: string;
+  structure: null | { pca: { sample: string; group: string; pc1: number; pc2: number; cluster: number }[]; explained: number[];
+    kmeans_ari: number; genes_used: number; correlation: number[][]; software: string };
   heatmap: { samples: string[]; groups: string[]; rows: { gene: string; z: (number | null)[] }[] };
 };
 type Role = "control" | "treatment" | "exclude";
@@ -31,13 +36,13 @@ function headerOf(text: string): string[] {
   return first.split(delim).map((h) => h.trim().replace(/^"|"$/g, ""));
 }
 
-function guessRoles(samples: string[]): Record<string, Role> {
-  const ctrl = /(ctrl|control|untreat|vehicle|mock|wt|wild|normal|healthy|baseline|_0h|dmso)/i;
+function guessRoles(samples: string[], describe: (s: string) => string = (s) => s): Record<string, Role> {
+  const ctrl = /(ctrl|control|untreat|vehicle|mock|\bwt\b|wild|normal|healthy|baseline|_0h|dmso|sham)/i;
   const roles: Record<string, Role> = {};
-  const hits = samples.filter((s) => ctrl.test(s));
+  const hits = samples.filter((s) => ctrl.test(describe(s)));
   samples.forEach((s, i) => {
     roles[s] = hits.length >= 2 && hits.length < samples.length - 1
-      ? (ctrl.test(s) ? "control" : "treatment")
+      ? (ctrl.test(describe(s)) ? "control" : "treatment")
       : (i < samples.length / 2 ? "control" : "treatment");
   });
   return roles;
@@ -55,14 +60,30 @@ export default function ExpressionPage() {
   const [err, setErr] = useState<Error | null>(null);
   const [filter, setFilter] = useState<"sig" | "up" | "down" | "all">("sig");
   const [search, setSearch] = useState("");
+  const [mode, setMode] = useState<"upload" | "geo">("upload");
+  const [geoSel, setGeoSel] = useState<GeoChoice | null>(null);
+  const [method, setMethod] = useState<"welch" | "deseq2">("welch");
 
-  const samples = useMemo(() => (text ? headerOf(text).slice(1) : []), [text]);
+  const samples = useMemo(() => (mode === "geo" ? (geoSel?.samples.map((x) => x.gsm) ?? []) : (text ? headerOf(text).slice(1) : [])),
+    [text, mode, geoSel]);
+  const info = useMemo(() => Object.fromEntries((geoSel?.samples ?? []).map((x) => [x.gsm, x])), [geoSel]);
   const control = samples.filter((s) => roles[s] === "control");
   const treatment = samples.filter((s) => roles[s] === "treatment");
 
   function load(t: string, name: string) {
     setText(t); setFileName(name); setRes(null); setErr(null);
     setRoles(guessRoles(headerOf(t).slice(1)));
+    const first = t.split(/\r?\n/, 3)[1] || "";
+    setMethod(/^[^,\t;]+([,\t;]\d+)+\s*$/.test(first) ? "deseq2" : "welch");
+  }
+
+  function chooseGeo(c: GeoChoice) {
+    setGeoSel(c); setFileName(c.gse); setRes(null); setErr(null);
+    const d = (g: string) => { const x = c.samples.find((y) => y.gsm === g); return `${x?.title} ${x?.characteristics}`; };
+    const r = guessRoles(c.samples.map((x) => x.gsm), d);
+    // GEO series often hold several conditions: start with everything excluded except the first guess
+    setRoles(r);
+    setMethod(c.source === "counts" ? "deseq2" : "welch");
   }
 
   async function loadExample() {
@@ -77,11 +98,17 @@ export default function ExpressionPage() {
     setBusy(true); setErr(null);
     try {
       setRes(await api<ExprResult>("expression", {
-        json: { text, control, treatment, data_type: dataType, log2fc: fc, fdr },
+        json: { ...requestBase(), control, treatment, data_type: dataType, method, log2fc: fc, fdr },
       }));
       setFilter("sig"); setSearch("");
     } catch (e) { setErr(e as Error); setRes(null); }
     setBusy(false);
+  }
+
+  function requestBase() {
+    return mode === "geo" && geoSel
+      ? { geo: { gse: geoSel.gse, source: geoSel.source, organism: geoSel.organism } }
+      : { text };
   }
 
   const view = useMemo(() => {
@@ -119,7 +146,16 @@ export default function ExpressionPage() {
         .map((v) => (v === null ? "NA" : v)).join(","))].join("\n");
   }
 
-  const ready = text && control.length >= 2 && treatment.length >= 2;
+  const ready = (mode === "geo" ? !!geoSel : !!text) && control.length >= 2 && treatment.length >= 2;
+  const label = (s: string) => (info[s] ? `${s} · ${info[s].title}` : s);
+  const sigGenes = useMemo(() => {
+    if (!res) return { up: [] as string[], down: [] as string[], bg: [] as string[] };
+    const c = res.columns;
+    return {
+      up: c.gene.filter((_, i) => c.call[i] === "up"), down: c.gene.filter((_, i) => c.call[i] === "down"),
+      bg: c.gene.filter((_, i) => c.tested[i]),
+    };
+  }, [res]);
   const base = (fileName || "expression").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_.-]/g, "_");
 
   return (
@@ -129,6 +165,20 @@ export default function ExpressionPage() {
         <p style={{ marginTop: 0 }}>
           Compare two groups of samples (e.g. control vs treated) and find differentially expressed genes.
         </p>
+        <div className="row-wrap" role="tablist" aria-label="Data source" style={{ marginBottom: 10 }}>
+          <button role="tab" aria-selected={mode === "upload"} className={`btn btn-sm ${mode === "upload" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => { setMode("upload"); setRes(null); }}>Upload my table</button>
+          <button role="tab" aria-selected={mode === "geo"} className={`btn btn-sm ${mode === "geo" ? "btn-primary" : "btn-outline"}`}
+            onClick={() => { setMode("geo"); setRes(null); }}>Import from NCBI GEO</button>
+        </div>
+        {mode === "geo" ? (
+          geoSel ? (
+            <div>
+              <p className="small" style={{ margin: 0 }}><b>{geoSel.gse}</b> · {geoSel.title}<br />{geoSel.sourceLabel} · <i>{geoSel.organism}</i></p>
+              <button className="btn btn-outline btn-sm" style={{ marginTop: 8 }} onClick={() => { setGeoSel(null); setRes(null); }}>Choose another dataset</button>
+            </div>
+          ) : <GeoPicker onChoose={chooseGeo} />
+        ) : (<>
         <p className="small">
           Upload a table with <b>genes in rows</b> and <b>samples in columns</b>: first column = gene IDs, first row = sample
           names. CSV, TSV or TXT, up to 4 MB and 40,000 genes. At least 2 replicates per group.
@@ -149,6 +199,7 @@ export default function ExpressionPage() {
             trying the tool — not real biology.
           </p>
         )}
+        </>)}
       </div>
 
       <ErrorBox error={err} />
@@ -156,13 +207,27 @@ export default function ExpressionPage() {
       {samples.length > 0 && (
         <div className="panel" style={{ marginTop: 14 }}>
           <h3 style={{ marginTop: 0, fontSize: "1.05rem" }}>
-            {fileName} · {samples.length} samples <Label kind="data">Input</Label>
+            {fileName} · {samples.length} samples <Label kind="data">{mode === "geo" ? "Database" : "Input"}</Label>
           </h3>
-          <p className="small">Assign each sample to a group. Fold change = treatment vs control.</p>
+          <p className="small">Assign each sample to a group; set the rest to Exclude. Fold change = treatment vs control.</p>
+          {mode === "geo" && (
+            <div className="row-wrap" style={{ marginBottom: 8 }}>
+              <button className="btn btn-outline btn-sm" onClick={() => setRoles(Object.fromEntries(samples.map((s) => [s, "exclude" as Role])))}>Exclude all</button>
+              <input className="input" style={{ maxWidth: 220 }} placeholder="Quick select, e.g. cornea" id="quick-filter" />
+              <button className="btn btn-outline btn-sm" onClick={() => {
+                const f = (document.getElementById("quick-filter") as HTMLInputElement).value.toLowerCase().trim();
+                if (!f) return;
+                const keep = samples.filter((s) => `${info[s]?.title} ${info[s]?.characteristics}`.toLowerCase().includes(f));
+                setRoles({ ...Object.fromEntries(samples.map((s) => [s, "exclude" as Role])), ...guessRoles(keep, (g) => `${info[g]?.title} ${info[g]?.characteristics}`) });
+              }}>Keep matching</button>
+            </div>
+          )}
           <div style={{ display: "grid", gap: 6 }}>
             {samples.map((s) => (
               <label key={s} className="small" style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{s}</span>
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {label(s)}{info[s]?.characteristics && <><br /><span style={{ opacity: 0.75 }}>{info[s].characteristics}</span></>}
+                </span>
                 <select value={roles[s] || "exclude"} onChange={(e) => setRoles({ ...roles, [s]: e.target.value as Role })}>
                   <option value="control">Control</option>
                   <option value="treatment">Treatment</option>
@@ -172,6 +237,12 @@ export default function ExpressionPage() {
             ))}
           </div>
           <div className="settings-grid" style={{ marginTop: 12 }}>
+            <label className="small">Statistical method
+              <select value={method} onChange={(e) => setMethod(e.target.value as "welch" | "deseq2")} style={{ display: "block", marginTop: 4 }}>
+                <option value="deseq2">DESeq2 (raw RNA-seq counts)</option>
+                <option value="welch">Welch t-test (any normalised data, fast)</option>
+              </select>
+            </label>
             <label className="small">Data type
               <select value={dataType} onChange={(e) => setDataType(e.target.value)} style={{ display: "block", marginTop: 4 }}>
                 <option value="auto">Detect automatically</option>
@@ -188,7 +259,9 @@ export default function ExpressionPage() {
             </label>
           </div>
           <div className="row-wrap" style={{ marginTop: 12 }}>
-            <button className="btn btn-primary" disabled={!ready || busy} onClick={run}>{busy ? "Analysing…" : "Run analysis"}</button>
+            <button className="btn btn-primary" disabled={!ready || busy} onClick={run}>
+              {busy ? (method === "deseq2" ? "Running DESeq2 (up to 2 min)…" : "Analysing…") : "Run analysis"}
+            </button>
             <span className="small">Control: {control.length} · Treatment: {treatment.length}</span>
           </div>
         </div>
@@ -205,9 +278,9 @@ export default function ExpressionPage() {
               <Metric label="Data treated as" value={res.data_type_used} hint={TYPE_LABEL[res.data_type_used]} />
             </div>
             <p className="small" style={{ marginBottom: 0 }}><b>Method.</b> {res.method}</p>
-            {res.data_type_used === "counts" && (
+            {res.data_type_used === "counts" && res.method_id !== "deseq2" && (
               <p className="small" style={{ marginBottom: 0 }}>
-                ⚠ For a thesis or paper, confirm RNA-seq count results with DESeq2 or edgeR.
+                ⚠ These are RNA-seq counts — choose the DESeq2 method for publication-grade results.
               </p>
             )}
           </div>
@@ -233,6 +306,30 @@ export default function ExpressionPage() {
               <Heatmap rows={res.heatmap.rows} samples={res.heatmap.samples} groups={res.heatmap.groups} />
             </ChartCard>
           )}
+
+          {res.structure && (
+            <>
+              <ChartCard title={`Sample PCA — PC1 ${res.structure.explained[0]}% · PC2 ${res.structure.explained[1] ?? 0}% of variance`}
+                file={`${base}_pca`}
+                csv={["sample,group,pc1,pc2,kmeans_cluster", ...res.structure.pca.map((p) => `${p.sample},${p.group},${p.pc1},${p.pc2},${p.cluster}`)].join("\n")}
+                note={`Principal component analysis (scikit-learn) of the ${res.structure.genes_used} most variable genes. Blue = control, orange = treatment. ` +
+                  `Unsupervised k-means (k = 2) ${res.structure.kmeans_ari > 0.8 ? "recovers your two groups" : res.structure.kmeans_ari > 0.3 ? "partly matches your groups" : "does not separate your groups — other factors (e.g. donor, batch) may dominate"} (adjusted Rand index ${res.structure.kmeans_ari}).`}>
+                <ScatterChart points={res.structure.pca.map((p) => ({ x: p.pc1, y: p.pc2, group: p.group, label: info[p.sample]?.title || p.sample }))}
+                  colors={{ control: "#1F6FB2", treatment: "#C8811A" }} xLabel="PC1" yLabel="PC2" radius={4}
+                  labelled={res.structure.pca.map((p) => ({ x: p.pc1, y: p.pc2, group: p.group, label: (info[p.sample]?.title || p.sample).slice(0, 18) }))} />
+              </ChartCard>
+              <ChartCard title="Sample-to-sample correlation" file={`${base}_sample_correlation`}
+                csv={["sample," + res.heatmap.samples.join(","), ...res.structure.correlation.map((row, i) => [res.heatmap.samples[i], ...row].join(","))].join("\n")}
+                note="Pearson correlation of the most variable genes. Replicates of the same condition should correlate most strongly (red).">
+                <Heatmap rows={res.structure.correlation.map((row, i) => ({ gene: (info[res.heatmap.samples[i]]?.title || res.heatmap.samples[i]), z: row }))}
+                  samples={res.heatmap.samples.map((s) => info[s]?.title || s)} groups={res.heatmap.groups}
+                  range={[Math.min(...res.structure.correlation.flat()), 1]} />
+              </ChartCard>
+            </>
+          )}
+
+          <Enrichment up={sigGenes.up} down={sigGenes.down} background={sigGenes.bg}
+            defaultOrganism={guessOrganism(geoSel?.organism || "Homo sapiens")} />
 
           <div className="panel" style={{ marginTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -273,9 +370,17 @@ export default function ExpressionPage() {
 
           <div style={{ marginTop: 14 }}>
             <AiPanel request={(context) => api("expression/explain", {
-              json: { text, control, treatment, data_type: dataType, log2fc: fc, fdr, context },
+              json: { ...requestBase(), control, treatment, data_type: dataType, method, log2fc: fc, fdr, context },
             })} />
           </div>
+
+          <CodeExport analysis={{
+            kind: "expression", method: res.method_id as "welch" | "deseq2", control: res.control, treatment: res.treatment,
+            fdr: res.thresholds.fdr, log2fc: res.thresholds.log2fc, dataType: res.data_type_used,
+            gse: mode === "geo" ? geoSel?.gse : undefined, source: mode === "geo" ? geoSel?.source : undefined,
+            sourceUrl: mode === "geo" ? geoSel?.sourceUrl : undefined,
+            file: mode === "geo" ? undefined : fileName,
+          }} />
 
           <div style={{ marginTop: 14 }}>
             <AddToReport build={() => {

@@ -7,3 +7,6 @@ fpdf2>=2.8
 pypdf>=5.0
 numpy
 scipy>=1.11
+pandas
+scikit-learn
+pydeseq2>=0.5

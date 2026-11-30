@@ -113,7 +113,7 @@ export default function Home() {
           <div className="section-head">
             <div className="kicker">Platform</div>
             <h2>Everything a biotech researcher reaches for, in one place</h2>
-            <p>Eight tools that take you from raw sequence or dataset to an explained, downloadable report.</p>
+            <p>Twelve tools that take you from raw sequence, structure or dataset to an explained, reproducible report.</p>
           </div>
           <div className="features">
             {features.map((f) => (

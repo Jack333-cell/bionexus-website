@@ -59,11 +59,19 @@ export default function BlastPage() {
   const checking = useRef(false);
 
   useEffect(() => {
-    api<Options>("blast/options").then(setOpts).catch(() => { /* keep fallback */ });
+    api<Options>("blast/options").then((o) => {
+      setOpts(o);
+      const prog = new URLSearchParams(window.location.search).get("program") as Program | null;
+      if (prog && o[prog]) setDatabase(o[prog].default);
+    }).catch(() => { /* keep fallback */ });
   }, []);
 
-  // Resume a search started earlier in this browser.
+  // Resume a search started earlier in this browser, or take a sequence passed in the link.
   useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const prog = sp.get("program") as Program | null;
+    if (prog && prog in TITLES) { setProgram(prog); setDatabase(FALLBACK[prog].default); }
+    if (sp.get("seq")) setText(sp.get("seq")!);
     try {
       const saved = localStorage.getItem(KEY);
       if (saved) {

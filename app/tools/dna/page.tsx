@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Label from "../../components/Label";
 import { AddToReport, AiPanel, BarChart, ErrorBox, LineChart, Metric } from "../components";
+import CodeExport from "../CodeExport";
 import { api, mdTable } from "../lib";
 
 const EXAMPLE = `>human_INS_CDS preproinsulin coding sequence (example)
@@ -162,6 +163,8 @@ export default function DnaPage() {
             request={(context) => api("explain", { json: { kind: "dna", text, record_id: res.seq_id, min_orf: minOrf, table, context } })}
             onResult={(r) => setAi({ text: r.text, model: `${r.provider} ${r.model}` })}
           />
+
+          <CodeExport analysis={{ kind: "dna", sequence: (text.split(/>/).filter(Boolean).length > 1 ? ">" + text.split(/>/).filter(Boolean)[0] : text).split(/\r?\n/).filter((l) => !l.startsWith(">")).join("").replace(/[^A-Za-z*]/g, "").toUpperCase().replace(/\*$/, "") }} />
 
           <div className="row-wrap" style={{ margin: "16px 0 40px" }}>
             <AddToReport build={() => ({

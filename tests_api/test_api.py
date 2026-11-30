@@ -143,3 +143,34 @@ def test_blast_options_and_validation():
     wrongdb = client.post("/api/py/blast", json={"text": "MKTAYIAKQRQISFVKSHFSRQ", "program": "blastp", "database": "ebi:em_std_hum"})
     assert wrongdb.status_code == 400
     assert client.get("/api/py/blast/not-a-job!").status_code in (400, 404)
+
+
+def test_deseq2_on_simulated_counts():
+    import numpy as np
+    rng = np.random.default_rng(3)
+    mu = rng.gamma(0.8, 200, 400)
+    lam = np.outer(mu, np.ones(6)); lam[:30, 3:] *= 6
+    counts = rng.poisson(rng.gamma(20, lam / 20)).astype(int)
+    text = "gene,c1,c2,c3,t1,t2,t3\n" + "\n".join(f"G{i}," + ",".join(map(str, row)) for i, row in enumerate(counts))
+    r = client.post("/api/py/expression", json={"text": text, "control": ["c1", "c2", "c3"], "treatment": ["t1", "t2", "t3"], "method": "deseq2"})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert "PyDESeq2" in d["software"] and d["up"] >= 15
+    assert d["structure"]["explained"][0] > 0 and len(d["structure"]["pca"]) == 6
+
+
+def test_deseq2_rejects_log_values():
+    text = "gene,c1,c2,t1,t2\n" + "\n".join(f"G{i},1.5,2.5,3.5,4.5" for i in range(60))
+    r = client.post("/api/py/expression", json={"text": text, "control": ["c1", "c2"], "treatment": ["t1", "t2"], "method": "deseq2"})
+    assert r.status_code == 400 and "raw" in r.json()["error"].lower()
+
+
+def test_phylo_tree_from_alignment():
+    from bionexus import phylo
+    aln = ">a\nMKTAYIAKQRQISFVKSHFSRQ\n>b\nMKTAYIAKQRQISFVKSHFSRE\n>c\nMKSAYIAKQRQLSFVKSHFSRE\n>d\nMRSAWIAKQRQLSFVKAHFSRE\n"
+    r = phylo.build(aln, "protein", "nj", "poisson", 50)
+    assert r["newick"].endswith(";") and len(r["layout"]["nodes"]) >= 4
+    assert r["identity_matrix"][0][1] > 90 and "bootstrap" in r["method"]
+    assert r["mega"].startswith("#mega")
+    bad = client.post("/api/py/phylo/align", json={"fasta": ">a\nACGTACGTACGT\n>b\nACGTACGTACGA\n"})
+    assert bad.status_code == 400
