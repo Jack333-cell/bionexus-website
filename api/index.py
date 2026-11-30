@@ -42,6 +42,14 @@ class ApiError(Exception):
         self.status, self.message, self.details = status, message, details
 
 
+@app.exception_handler(Exception)
+async def _unexpected(_req: Request, exc: Exception):
+    # Unexpected failures still answer in JSON, with a short technical note for troubleshooting.
+    return JSONResponse(status_code=500, content={
+        "error": "Something went wrong on the BioNexus server. Please try again; if it keeps happening, tell us via Feedback.",
+        "details": f"{type(exc).__name__}: {str(exc)[:400]}"})
+
+
 @app.exception_handler(ApiError)
 async def _api_error(_: Request, e: ApiError):
     return JSONResponse({"error": e.message, "details": e.details}, status_code=e.status)
