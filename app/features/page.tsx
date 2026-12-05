@@ -5,8 +5,12 @@ import Label from "../components/Label";
 import { features } from "../lib/content";
 
 export const metadata: Metadata = {
-  title: "Features",
-  description: "DNA and protein analysis, BLAST, gene expression, paper assistant, visualisation and reports.",
+  title: { absolute: "Features — 18 Free Bioinformatics Tools in One Platform | BioNexus" },
+  description:
+    "BLAST, DNA and protein analysis, RNA-seq with DESeq2, single-cell clustering, molecular docking, phylogenetics, microbiome diversity, AMR screening, variant annotation and AI models — all free and browser-based.",
+  keywords: ["free bioinformatics tools", "online bioinformatics platform", "bioinformatics software list", "biotechnology analysis tools"],
+  alternates: { canonical: "/features" },
+  openGraph: { title: "Features — 18 Free Bioinformatics Tools in One Platform", description: "BLAST, DNA and protein analysis, RNA-seq with DESeq2, single-cell clustering, molecular docking, phylogenetics, microbiome diversity, AMR screening, variant annotation and AI models — all free and browser-based.", url: "/features", type: "website", images: ["/opengraph-image"] },
 };
 
 export default function FeaturesPage() {

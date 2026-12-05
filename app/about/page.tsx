@@ -3,8 +3,12 @@ import Link from "next/link";
 import { site } from "../lib/site";
 
 export const metadata: Metadata = {
-  title: "About",
-  description: "Why BioNexus exists and how it is built.",
+  title: { absolute: "About BioNexus — AI-Assisted Bioinformatics Built in Kenya | BioNexus" },
+  description:
+    "BioNexus is a free biotechnology and bioinformatics platform founded by Jack Odoyo Otieno. Computed results come from established scientific software; AI is used only to explain them, and is always labelled.",
+  keywords: ["BioNexus", "bioinformatics Kenya", "African bioinformatics platform", "free biotechnology tools", "Jack Odoyo Otieno"],
+  alternates: { canonical: "/about" },
+  openGraph: { title: "About BioNexus — AI-Assisted Bioinformatics Built in Kenya", description: "BioNexus is a free biotechnology and bioinformatics platform founded by Jack Odoyo Otieno. Computed results come from established scientific software; AI is used only to explain them, and is always labelled.", url: "/about", type: "website", images: ["/opengraph-image"] },
 };
 
 export default function AboutPage() {

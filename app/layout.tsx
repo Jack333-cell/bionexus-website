@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import PwaSetup from "./components/PwaSetup";
 import { site } from "./lib/site";
+import { SiteStructuredData } from "./components/StructuredData";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <SiteStructuredData />
         <Header />
         <main>{children}</main>
         <Footer />

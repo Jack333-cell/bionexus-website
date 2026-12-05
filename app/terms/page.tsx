@@ -6,6 +6,7 @@ import { site } from "../lib/site";
 export const metadata: Metadata = {
   title: "Terms of Use",
   description: "The terms for using the BioNexus website and analysis app.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

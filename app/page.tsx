@@ -1,6 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "./components/Icon";
 import Label from "./components/Label";
+import { FaqStructuredData } from "./components/StructuredData";
+
+export const metadata: Metadata = {
+  title: { absolute: "BioNexus — Free Online Bioinformatics and Biotechnology Analysis Tools" },
+  description:
+    "Run BLAST, DNA and protein analysis, RNA-seq differential expression, single-cell clustering, molecular docking, phylogenetics and more — free in your browser. Results come from established scientific software; AI explains them in plain language.",
+  alternates: { canonical: "/" },
+  openGraph: { title: "BioNexus — Free Online Bioinformatics Tools", description: "BLAST, RNA-seq, docking, single-cell and more — free in your browser.", url: "/", type: "website", images: ["/opengraph-image"] },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
+};
 import WaitlistForm from "./components/WaitlistForm";
 import { audience, faqs, features, pipeline, stack } from "./lib/content";
 import { site } from "./lib/site";
@@ -254,6 +265,7 @@ export default function Home() {
 
       {/* ---------- FAQ ---------- */}
       <section id="faq" className="alt">
+        <FaqStructuredData items={faqs} />
         <div className="container">
           <div className="section-head center">
             <div className="kicker">FAQ</div>

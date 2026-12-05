@@ -5,6 +5,7 @@ import FeedbackForm from "../components/FeedbackForm";
 export const metadata: Metadata = {
   title: "Feedback",
   description: "Tell us what works, what's missing and what's confusing in BioNexus.",
+  alternates: { canonical: "/feedback" },
 };
 
 export default function FeedbackPage() {

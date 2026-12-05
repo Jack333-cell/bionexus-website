@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Label from "../components/Label";
+
+export const metadata: Metadata = {
+  title: { absolute: "Free Online Bioinformatics Tools — BLAST, RNA-seq, Docking, Single-cell" },
+  description:
+    "Eighteen free bioinformatics tools that run in your browser: BLAST, DNA and protein analysis, RNA-seq with DESeq2, single-cell clustering, molecular docking, phylogenetic trees, microbiome diversity, AMR screening, VCF annotation and AI protein models. No installation, no sign-up.",
+  keywords: ["free bioinformatics tools online", "online bioinformatics software", "bioinformatics tools no installation", "web based bioinformatics", "free sequence analysis tools"],
+  alternates: { canonical: "/tools" },
+  openGraph: { title: "Free Online Bioinformatics Tools", description: "Eighteen bioinformatics tools that run in your browser — free, no sign-up.", url: "/tools", type: "website", images: ["/opengraph-image"] },
+};
 
 const tiles = [
   { href: "/tools/dna", icon: "🧬", title: "DNA analysis", text: "GC content, composition, Tm, translation, ORFs, NCBI accessions." },

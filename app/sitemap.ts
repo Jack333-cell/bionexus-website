@@ -1,0 +1,23 @@
+import type { MetadataRoute } from "next";
+import { features } from "./lib/content";
+import { site } from "./lib/site";
+
+/** Every page Google should know about. Tool pages rank highest after the home page. */
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+  const page = (path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly") =>
+    ({ url: `${site.url}${path}`, lastModified: now, changeFrequency, priority });
+
+  const toolPaths = Array.from(new Set(features.map((f) => f.href).filter((h): h is string => !!h)));
+  return [
+    page("", 1.0, "weekly"),
+    page("/tools", 0.9, "weekly"),
+    page("/features", 0.8, "monthly"),
+    page("/about", 0.6, "monthly"),
+    page("/demo", 0.6, "monthly"),
+    ...toolPaths.map((p) => page(p, 0.8, "weekly")),
+    page("/feedback", 0.3, "yearly"),
+    page("/privacy", 0.2, "yearly"),
+    page("/terms", 0.2, "yearly"),
+  ];
+}

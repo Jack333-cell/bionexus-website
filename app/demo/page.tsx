@@ -3,8 +3,12 @@ import DnaDemo from "../components/DnaDemo";
 import { site } from "../lib/site";
 
 export const metadata: Metadata = {
-  title: "Live DNA demo",
-  description: "Analyse a DNA sequence in your browser: GC content, composition, ORFs and reverse complement.",
+  title: { absolute: "Live DNA Demo — Try Sequence Analysis Free, No Sign-Up | BioNexus" },
+  description:
+    "Try BioNexus straight away: paste a DNA sequence and see GC content, base composition, open reading frames and the reverse complement computed in your browser. No account needed.",
+  keywords: ["DNA analysis demo", "try bioinformatics online", "free DNA tool no signup", "GC content demo"],
+  alternates: { canonical: "/demo" },
+  openGraph: { title: "Live DNA Demo — Try Sequence Analysis Free, No Sign-Up", description: "Try BioNexus straight away: paste a DNA sequence and see GC content, base composition, open reading frames and the reverse complement computed in your browser. No account needed.", url: "/demo", type: "website", images: ["/opengraph-image"] },
 };
 
 export default function DemoPage() {

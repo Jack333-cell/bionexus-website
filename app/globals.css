@@ -391,3 +391,14 @@ details.paper summary b, details.paper p { overflow-wrap: anywhere; }
 .page-hero .brand-block .brand-name { color: #0097B2; opacity: 1; }
 .page-hero .brand-block .brand-tagline { color: #0b2b30; opacity: 1; }
 .page-hero .brand-block .brand-sub { color: #46615f; opacity: 1; }
+
+/* Explanatory section under each tool (also what search engines index) */
+.tool-seo { margin: 48px 0 8px; padding-top: 28px; border-top: 1px solid var(--line); color: var(--ink-2, #44605f); }
+.tool-seo h2 { font-size: 1.1rem; margin: 22px 0 8px; color: var(--ink, #10302f); }
+.tool-seo h2:first-of-type { margin-top: 0; }
+.tool-seo p { margin: 0 0 10px; line-height: 1.65; }
+.tool-faq { margin: 0; }
+.tool-faq dt { font-weight: 600; margin-top: 12px; color: var(--ink, #10302f); }
+.tool-faq dd { margin: 4px 0 0; line-height: 1.6; }
+.tool-related { margin: 0 0 12px; padding-left: 18px; line-height: 1.7; }
+.tool-related li { margin-bottom: 4px; }

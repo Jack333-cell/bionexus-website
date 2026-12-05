@@ -6,6 +6,7 @@ import { site } from "../lib/site";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How BioNexus collects, uses and protects personal data.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
