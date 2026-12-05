@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // Search-engine ownership verification. Set these in Vercel → Settings → Environment Variables
   // (no code change needed): NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, NEXT_PUBLIC_BING_SITE_VERIFICATION.
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "xZSDoVuWd0sJG0Qpabt32yV5KM2vlln99lWUJYYVPLQ",
     other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined,
   },
 };
