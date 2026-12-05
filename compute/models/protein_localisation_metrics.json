@@ -1,0 +1,36 @@
+{
+ "proteins": 10635,
+ "families_or_singletons": 5955,
+ "classes": [
+  "Nucleus",
+  "Cytoplasm",
+  "Cell membrane",
+  "Secreted",
+  "Mitochondrion",
+  "Endoplasmic reticulum",
+  "Golgi apparatus"
+ ],
+ "class_counts": {
+  "Nucleus": 3010,
+  "Cytoplasm": 2451,
+  "Cell membrane": 2151,
+  "Secreted": 1330,
+  "Mitochondrion": 832,
+  "Endoplasmic reticulum": 571,
+  "Golgi apparatus": 290
+ },
+ "embedding": "ESM-2 35M (facebook/esm2_t12_35M_UR50D), int8 ONNX, mean of final-layer residue states",
+ "cv": "GroupKFold(5) by UniProt protein family",
+ "accuracy": 0.7614,
+ "balanced_accuracy": 0.7093,
+ "macro_f1": 0.6899,
+ "per_class_f1": {
+  "Cell membrane": 0.839,
+  "Cytoplasm": 0.702,
+  "Endoplasmic reticulum": 0.489,
+  "Golgi apparatus": 0.385,
+  "Mitochondrion": 0.752,
+  "Nucleus": 0.835,
+  "Secreted": 0.828
+ }
+}

@@ -1,0 +1,1 @@
+{"task": "coding", "dataset": "Genomic Benchmarks: demo_coding_vs_intergenomic_seqs", "length": 200, "classes": ["coding", "intergenomic"], "train": 67500, "test": 25000, "test_accuracy": 0.8954, "test_auroc": 0.9622, "test_mcc": 0.7913, "test_macro_f1": 0.8954}

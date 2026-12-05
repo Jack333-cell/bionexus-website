@@ -10,7 +10,11 @@ license: mit
 short_description: Single-cell, ESM-2 and BioNexus models for bionexus.co.ke
 ---
 
-# BioNexus compute service
+# BioNexus compute service (optional, not deployed)
+
+> Not used by the live site: Hugging Face now requires a paid plan for Docker Spaces. Single-cell runs on the Vercel API
+> and the AI models run in the browser (ONNX Runtime Web). This folder holds the training scripts and trained models,
+> and a container that can be deployed later (e.g. Cloud Run or a Hugging Face PRO Space) for larger jobs.
 
 Backend for the heavier tools on [bionexus.co.ke](https://bionexus.co.ke):
 

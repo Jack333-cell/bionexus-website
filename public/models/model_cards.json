@@ -1,0 +1,89 @@
+[
+ {
+  "id": "dna_promoter",
+  "title": "Promoter detector (human, 251 bp)",
+  "type": "Convolutional neural network (121,954 parameters)",
+  "data": "Genomic Benchmarks: human_nontata_promoters",
+  "metrics": {
+   "test_accuracy": 0.8389,
+   "test_auroc": 0.906,
+   "test_mcc": 0.6919,
+   "test_macro_f1": 0.8389
+  },
+  "evaluation": "official test split (9,034 sequences; trained on 24,388)",
+  "classes": [
+   "non-promoter",
+   "promoter"
+  ]
+ },
+ {
+  "id": "dna_coding",
+  "title": "Coding vs intergenic DNA (200 bp)",
+  "type": "Convolutional neural network (121,954 parameters)",
+  "data": "Genomic Benchmarks: demo_coding_vs_intergenomic_seqs",
+  "metrics": {
+   "test_accuracy": 0.8954,
+   "test_auroc": 0.9622,
+   "test_mcc": 0.7913,
+   "test_macro_f1": 0.8954
+  },
+  "evaluation": "official test split (25,000 sequences; trained on 67,500)",
+  "classes": [
+   "coding",
+   "intergenomic"
+  ]
+ },
+ {
+  "id": "protein_localisation",
+  "title": "Protein subcellular localisation (7 compartments)",
+  "type": "ESM-2 35M embeddings + logistic regression",
+  "data": "UniProtKB/Swiss-Prot human, 10,635 proteins",
+  "metrics": {
+   "accuracy": 0.7614,
+   "balanced_accuracy": 0.7093,
+   "macro_f1": 0.6899
+  },
+  "evaluation": "GroupKFold(5) by UniProt protein family",
+  "classes": [
+   "Nucleus",
+   "Cytoplasm",
+   "Cell membrane",
+   "Secreted",
+   "Mitochondrion",
+   "Endoplasmic reticulum",
+   "Golgi apparatus"
+  ],
+  "per_class_f1": {
+   "Cell membrane": 0.839,
+   "Cytoplasm": 0.702,
+   "Endoplasmic reticulum": 0.489,
+   "Golgi apparatus": 0.385,
+   "Mitochondrion": 0.752,
+   "Nucleus": 0.835,
+   "Secreted": 0.828
+  }
+ },
+ {
+  "id": "pbmc_celltype",
+  "title": "PBMC cell-type predictor (single-cell expression)",
+  "type": "Logistic regression on log-normalised expression (1,507 genes)",
+  "data": "10x PBMC 3k, 2,638 labelled cells",
+  "metrics": {
+   "cv5_accuracy": 0.9469,
+   "cv5_macro_f1": 0.9377,
+   "independent_pbmc68k_accuracy": 0.5895
+  },
+  "evaluation": "5-fold cross-validation + an independent dataset (PBMC 68k)",
+  "classes": [
+   "B cells",
+   "CD14+ Monocytes",
+   "CD4 T cells",
+   "CD8 T cells",
+   "Dendritic cells",
+   "FCGR3A+ Monocytes",
+   "Megakaryocytes",
+   "NK cells"
+  ],
+  "note": "PBMC 68k bulk_labels come from correlation with FACS-sorted reference profiles (Zheng et al. 2017), not ground truth."
+ }
+]

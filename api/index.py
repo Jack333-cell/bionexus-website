@@ -27,7 +27,7 @@ from fastapi import Query, FastAPI, File, Form, Request, UploadFile  # noqa: E40
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, amr, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, vcf, viz, microbiome  # noqa: E402
+from bionexus import __version__, ai, amr, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, vcf, viz, microbiome, singlecell  # noqa: E402
 
 ncbi.configure()
 
@@ -388,6 +388,27 @@ def microbiome_example():
 def microbiome_qiime2_script(group: str = Query("body-site", max_length=60), depth: int = Query(1000, ge=10, le=1_000_000)):
     return Response(microbiome.qiime2_script(group, depth), media_type="text/x-shellscript",
                     headers={"Content-Disposition": 'attachment; filename="qiime2_amplicon_workflow.sh"'})
+
+
+# ---------------------------------------------------------------- Single-cell RNA-seq
+@app.post("/api/py/singlecell")
+async def singlecell_run(req: Request, file: UploadFile | None = File(None), example: str = Form(""), min_genes: int = Form(200),
+                         max_mt: float = Form(20.0), max_genes: int = Form(0), n_hvg: int = Form(2000), n_pcs: int = Form(30),
+                         resolution: float = Form(0.8), predict_types: bool = Form(True)):
+    _consume("expression", req)
+    try:
+        if example == "pbmc3k":
+            counts = singlecell.load_example()
+        elif file is not None:
+            raw = await file.read(5_000_001)
+            counts = singlecell.read_upload(file.filename or "upload", raw)
+        else:
+            raise ApiError(400, "Upload a file or choose the example.")
+        return singlecell.run(counts, min_genes=max(0, min_genes), max_mt=min(100.0, max(1.0, max_mt)), max_genes=max_genes or None,
+                              n_hvg=min(5000, max(200, n_hvg)), n_pcs=min(50, max(5, n_pcs)), resolution=min(3.0, max(0.05, resolution)),
+                              predict=predict_types)
+    except singlecell.ScError as e:
+        raise ApiError(400, str(e)) from e
 
 
 # ---------------------------------------------------------------- BLAST (runs on NCBI's servers)

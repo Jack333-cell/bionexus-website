@@ -86,3 +86,27 @@ def test_microbiome_alpha_values():
     a = m.alpha(pd.DataFrame([[5, 5, 0, 0], [1, 1, 1, 1]], index=["x", "y"]))
     assert a.loc["x", "observed_features"] == 2 and abs(a.loc["x", "shannon"] - 1.0) < 1e-9
     assert abs(a.loc["y", "shannon"] - 2.0) < 1e-9 and abs(a.loc["y", "simpson"] - 0.75) < 1e-9 and a.loc["y", "chao1"] == 10
+
+
+def test_singlecell_pipeline_on_synthetic_counts():
+    import numpy as np
+    from scipy import sparse
+    from bionexus import singlecell as s
+    rng = np.random.default_rng(0)
+    n_genes, per = 400, 80
+    base = rng.gamma(0.3, 1.0, n_genes)
+    blocks = []
+    for k in range(3):
+        mu = base.copy()
+        mu[k * 40:(k + 1) * 40] *= 25  # each group has its own marker genes
+        blocks.append(rng.poisson(mu * 3, (per, n_genes)))
+    x = sparse.csr_matrix(np.vstack(blocks).astype(np.float32))
+    genes = [f"G{i}" for i in range(n_genes)]
+    r = s.run(s.Counts(x, [f"c{i}" for i in range(3 * per)], genes), min_genes=10, n_hvg=200, n_pcs=10, resolution=0.5, predict=False)
+    assert r["n_clusters"] >= 3
+    truth = np.repeat([0, 1, 2], per)
+    clusters = np.array(r["cells"]["cluster"]).astype(int)
+    from sklearn.metrics import adjusted_rand_score
+    assert adjusted_rand_score(truth, clusters) > 0.8
+    top = {m["cluster"]: m["gene"] for m in r["markers"][::10]}
+    assert all(int(g[1:]) < 120 for g in top.values())

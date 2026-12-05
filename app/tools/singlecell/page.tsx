@@ -5,16 +5,17 @@ import Label from "../../components/Label";
 import { AddToReport, BarChart, ChartCard, ErrorBox, Metric, ScatterChart, saveBlob } from "../components";
 import { mdTable } from "../lib";
 import { GalaxyHandoff } from "../Handoff";
-import { compute, computeReady, waitForJob } from "../compute";
+import { ApiError } from "../lib";
 
 type Res = {
   before: { cells: number; genes: number; median_genes: number; median_counts: number; median_pct_mt: number }; after: { cells: number; genes: number };
   hvg: number; pca_variance_ratio: number[]; n_clusters: number;
   clusters: { cluster: string; cells: number; top_markers: string[]; predicted_type?: string; agreement?: number }[];
   markers: { cluster: string; gene: string; score: number; log2fc: number; padj: number }[];
-  cells: { cell: string[]; cluster: string[]; umap1: number[]; umap2: number[]; predicted_type?: string[]; prediction_confidence?: number[] };
-  cells_shown: number; qc_sample: { n_genes_by_counts: number[]; total_counts: number[]; pct_counts_mt: number[] }; csv: string;
+  cells: { cell: string[]; cluster: string[]; tsne1: number[]; tsne2: number[]; predicted_type?: string[]; prediction_confidence?: number[] };
+  cells_shown: number; csv: string; embedding: string;
   params: Record<string, number | null>; prediction_model: string | null; prediction_genes_used: string | null; software: string;
+  prediction_metrics: { cv5_accuracy: number; external_pbmc68k_accuracy: number } | null;
 };
 const PALETTE = ["#1597a3", "#E67E22", "#6C3483", "#2E8B57", "#C0392B", "#1F618D", "#D4AC0D", "#7F8C8D", "#AF7AC5", "#45B39D", "#DC7633", "#5D6D7E",
   "#F1948A", "#73C6B6", "#BB8FCE", "#F7DC6F", "#85929E", "#A04000", "#196F3D", "#1A5276"];
@@ -28,20 +29,20 @@ obj <- CreateSeuratObject(counts, min.cells = ${p.min_cells ?? 3}, min.features 
 obj[["percent.mt"]] <- PercentageFeatureSet(obj, pattern = "^MT-")
 obj <- subset(obj, subset = percent.mt < ${p.max_pct_mt ?? 20}${p.max_genes ? ` & nFeature_RNA < ${p.max_genes}` : ""})
 obj <- NormalizeData(obj, normalization.method = "LogNormalize", scale.factor = 1e4)
-obj <- FindVariableFeatures(obj, selection.method = "vst", nfeatures = ${p.n_hvg ?? 2000})
+obj <- FindVariableFeatures(obj, selection.method = "mean.var.plot", nfeatures = ${p.n_hvg ?? 2000})
 obj <- ScaleData(obj)
 obj <- RunPCA(obj, npcs = 50)
 obj <- FindNeighbors(obj, dims = 1:${p.n_pcs ?? 30}, k.param = 15)
 obj <- FindClusters(obj, resolution = ${p.resolution ?? 0.8}, algorithm = 4)   # 4 = Leiden
-obj <- RunUMAP(obj, dims = 1:${p.n_pcs ?? 30})
+obj <- RunTSNE(obj, dims = 1:${p.n_pcs ?? 30}, perplexity = 30)
+DimPlot(obj, reduction = "tsne", label = TRUE)
 markers <- FindAllMarkers(obj, only.pos = TRUE, test.use = "wilcox")
-DimPlot(obj, label = TRUE)
 write.csv(markers, "markers.csv")
 `;
 }
 
 function scanpyScript(p: Record<string, number | null>) {
-  return `# Scanpy (Python) — exactly the workflow BioNexus ran. pip install scanpy scikit-misc leidenalg igraph
+  return `# Scanpy (Python) equivalent of the BioNexus run (BioNexus uses a Seurat-style SNN graph; results agree closely). pip install scanpy leidenalg igraph
 import scanpy as sc
 adata = sc.read_10x_h5("sample.h5")            # or sc.read_10x_mtx("filtered_feature_bc_matrix/")
 adata.var_names_make_unique()
@@ -51,14 +52,14 @@ sc.pp.filter_cells(adata, min_genes=${p.min_genes ?? 200}); sc.pp.filter_genes(a
 adata = adata[adata.obs.pct_counts_mt < ${p.max_pct_mt ?? 20}].copy()${p.max_genes ? `\nadata = adata[adata.obs.n_genes_by_counts < ${p.max_genes}].copy()` : ""}
 adata.layers["counts"] = adata.X.copy()
 sc.pp.normalize_total(adata, target_sum=1e4); sc.pp.log1p(adata); adata.raw = adata
-sc.pp.highly_variable_genes(adata, n_top_genes=${p.n_hvg ?? 2000}, flavor="seurat_v3", layer="counts")
+sc.pp.highly_variable_genes(adata, n_top_genes=${p.n_hvg ?? 2000}, flavor="seurat")
 adata = adata[:, adata.var.highly_variable].copy(); sc.pp.scale(adata, max_value=10)
 sc.tl.pca(adata, n_comps=50, random_state=0)
 sc.pp.neighbors(adata, n_neighbors=15, n_pcs=${p.n_pcs ?? 30}, random_state=0)
-sc.tl.umap(adata, random_state=0)
+sc.tl.tsne(adata, n_pcs=${p.n_pcs ?? 30}, perplexity=30, random_state=0)   # BioNexus shows t-SNE; sc.tl.umap(adata) also works
 sc.tl.leiden(adata, resolution=${p.resolution ?? 0.8}, flavor="igraph", n_iterations=2, directed=False, random_state=0)
 sc.tl.rank_genes_groups(adata, "leiden", method="wilcoxon", use_raw=True)
-sc.pl.umap(adata, color="leiden", legend_loc="on data")
+sc.pl.tsne(adata, color="leiden", legend_loc="on data")
 `;
 }
 
@@ -81,8 +82,11 @@ export default function SingleCellPage() {
     f.append("n_hvg", p.n_hvg || "2000"); f.append("n_pcs", p.n_pcs || "30"); f.append("resolution", p.resolution || "0.8");
     f.append("predict_types", String(predict));
     try {
-      const { job } = await compute<{ job: string; position: number }>("singlecell", { body: f });
-      const r = await waitForJob<Res>(job, (j) => setStatus(`${j.progress}… (${Math.round(j.elapsed)} s)`));
+      setStatus("Analysing on the BioNexus server… (about 1–2 minutes)");
+      const resp = await fetch("/api/py/singlecell", { method: "POST", body: f });
+      const body = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new ApiError(body.error || (resp.status === 413 ? "The file is too large (limit about 4 MB)." : `Something went wrong (${resp.status}).`), resp.status, body.details || "");
+      const r = body as Res;
       setRes(r); setSel(null); setUsedExample(example);
     } catch (e) { setErr(e as Error); }
     setStatus("");
@@ -96,11 +100,10 @@ export default function SingleCellPage() {
   return (
     <>
       <h1 className="tools-title">🧫 Single-cell RNA-seq (Scanpy / Seurat)</h1>
-      {!computeReady() && <div className="panel" style={{ borderColor: "#E67E22" }}><p className="small" style={{ margin: 0 }}>The compute server for this tool is being set up. It will switch on automatically.</p></div>}
       <div className="panel">
         <p className="small" style={{ marginTop: 0 }}>
-          Upload a 10x Genomics <code>.h5</code>, a zipped <code>filtered_feature_bc_matrix</code> folder, an <code>.h5ad</code>, or a CSV/TSV of raw counts (up to 30,000 cells, 200 MB).
-          BioNexus runs the standard Scanpy clustering workflow (the same steps as Seurat): QC, normalisation, variable genes, PCA, UMAP, Leiden clusters and marker genes.
+          Upload a 10x Genomics <code>.h5</code>, a zipped <code>filtered_feature_bc_matrix</code> folder, an <code>.h5ad</code>, or a CSV/TSV of raw counts (up to 4 MB and 10,000 cells — subsample or use the compressed .h5 for larger runs).
+          BioNexus runs the standard Scanpy clustering workflow (the same steps as Seurat): QC, normalisation, variable genes, PCA, shared-nearest-neighbour Leiden clusters, a t-SNE map and Wilcoxon marker genes.
         </p>
         <input type="file" accept=".h5,.h5ad,.zip,.tar.gz,.tgz,.csv,.tsv,.txt,.gz" onChange={(e) => setFile(e.target.files?.[0] || null)} aria-label="Upload single-cell data" />
         <div className="row-wrap" style={{ marginTop: 8 }}>
@@ -111,10 +114,10 @@ export default function SingleCellPage() {
         </div>
         <label className="small"><input type="checkbox" checked={predict} onChange={(e) => setPredict(e.target.checked)} /> Predict cell types with the BioNexus PBMC model (human blood cells)</label>
         <div className="row-wrap" style={{ marginTop: 8 }}>
-          <button className="btn btn-primary" disabled={busy || !file || !computeReady()} onClick={() => run(false)}>{busy ? "Running…" : "Run analysis"}</button>
-          <button className="btn btn-outline" disabled={busy || !computeReady()} onClick={() => run(true)}>Example: 10x PBMC 3k (2,700 blood cells)</button>
+          <button className="btn btn-primary" disabled={busy || !file} onClick={() => run(false)}>{busy ? "Running…" : "Run analysis"}</button>
+          <button className="btn btn-outline" disabled={busy} onClick={() => run(true)}>Example: 10x PBMC 3k (2,700 blood cells)</button>
         </div>
-        {status && <p className="small">{status} The free server runs one analysis at a time; 3,000 cells take about a minute.</p>}
+        {status && <p className="small">{status}</p>}
       </div>
       <ErrorBox error={err} />
       {res && (
@@ -130,7 +133,7 @@ export default function SingleCellPage() {
               <Metric label="Clusters" value={res.n_clusters} />
             </div>
           </div>
-          <ChartCard title="UMAP" file="singlecell_umap" note={`${res.cells_shown.toLocaleString()} cells shown. Leiden clusters on a 15-nearest-neighbour graph of ${res.params.n_pcs} PCs.`}
+          <ChartCard title="t-SNE map" file="singlecell_tsne" note={`${res.cells_shown.toLocaleString()} cells. Leiden clusters on a shared-nearest-neighbour graph (k = 15) of ${res.params.n_pcs} PCs; t-SNE (perplexity 30) for display.`}
             csv={res.csv}>
             {res.cells.predicted_type && (
               <div className="row-wrap" style={{ marginBottom: 6 }}>
@@ -138,7 +141,7 @@ export default function SingleCellPage() {
                 <button className={`btn btn-sm ${colorBy === "type" ? "btn-primary" : "btn-outline"}`} onClick={() => setColorBy("type")}>Colour by predicted cell type</button>
               </div>
             )}
-            <ScatterChart points={res.cells.umap1.map((x, i) => ({ x, y: res.cells.umap2[i], group: labels[i] }))} colors={colors} xLabel="UMAP 1" yLabel="UMAP 2" radius={1.1} />
+            <ScatterChart points={res.cells.tsne1.map((x, i) => ({ x, y: res.cells.tsne2[i], group: labels[i] }))} colors={colors} xLabel="t-SNE 1" yLabel="t-SNE 2" radius={1.1} />
             <div className="row-wrap small">{Object.entries(colors).map(([g, c]) => <span key={g}><span style={{ display: "inline-block", width: 10, height: 10, background: c, borderRadius: 5 }} /> {colorBy === "cluster" ? `cluster ${g}` : g}</span>)}</div>
           </ChartCard>
           <div className="panel" style={{ marginTop: 14 }}>
@@ -157,7 +160,7 @@ export default function SingleCellPage() {
             )}
             {res.prediction_model && (
               <p className="small"><Label kind="ai">AI model prediction</Label> Cell types from {res.prediction_model}; {res.prediction_genes_used} model genes found in your data.
-                Use marker genes to confirm — the model only knows 8 blood cell types.{usedExample && " The PBMC 3k example is the model's own training data, so close agreement here is expected; see AI models → Model cards for held-out accuracy."}</p>
+                Model accuracy: {res.prediction_metrics ? `${Math.round(res.prediction_metrics.cv5_accuracy * 100)}% in cross-validation, ${Math.round(res.prediction_metrics.external_pbmc68k_accuracy * 100)}% on an independent PBMC dataset` : ""}. Use marker genes to confirm — the model only knows 8 blood cell types.{usedExample && " The PBMC 3k example is the model's own training data, so close agreement here is expected; see AI models → Model cards for held-out accuracy."}</p>
             )}
           </div>
           <ChartCard title="PCA variance explained" file="pca_variance" csv={["pc,variance_ratio", ...res.pca_variance_ratio.map((v, i) => `${i + 1},${v}`)].join("\n")}>
