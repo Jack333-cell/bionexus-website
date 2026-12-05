@@ -5,7 +5,7 @@ const tiles = [
   { href: "/tools/dna", icon: "🧬", title: "DNA analysis", text: "GC content, composition, Tm, translation, ORFs, NCBI accessions." },
   { href: "/tools/protein", icon: "🧪", title: "Protein analysis", text: "MW, pI, charge, instability, GRAVY, ε280, hydropathy." },
   { href: "/tools/blast", icon: "🔎", title: "BLAST search", text: "Find similar sequences in NCBI databases: blastn, blastp, blastx, tblastn." },
-  { href: "/tools/databases", icon: "🗄️", title: "Databases", text: "UniProt, Protein Data Bank (3D viewer), ClinVar variants and PubChem compounds." },
+  { href: "/tools/databases", icon: "🗄️", title: "Databases", text: "UniProt, PDB, AlphaFold, InterPro (+ InterProScan), Ensembl & VEP, ClinVar, Reactome and PubChem." },
   { href: "/tools/expression", icon: "🔥", title: "Gene expression", text: "Upload or import from NCBI GEO; DESeq2 or t-test, PCA, Reactome & GO enrichment." },
   { href: "/tools/phylogeny", icon: "🌳", title: "Phylogenetics", text: "Clustal Omega alignment, NJ/UPGMA trees with bootstrap; export to MEGA." },
   { href: "/tools/docking", icon: "⚗️", title: "Molecular docking", text: "AutoDock Vina in your browser: PDB receptor + PubChem ligand, poses in 3D." },

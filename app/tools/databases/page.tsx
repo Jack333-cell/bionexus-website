@@ -5,12 +5,17 @@ import Label from "../../components/Label";
 import { AddToReport, ErrorBox, Metric } from "../components";
 import { api, mdTable } from "../lib";
 import MolViewer from "../MolViewer";
+import { AlphaFoldView, EnsemblView, InterProView, ReactomeView } from "./Stage2";
 
-type Tab = "uniprot" | "pdb" | "clinvar" | "pubchem";
+type Tab = "uniprot" | "pdb" | "alphafold" | "interpro" | "ensembl" | "clinvar" | "reactome" | "pubchem";
 const TABS: { id: Tab; label: string; hint: string; example: string }[] = [
   { id: "uniprot", label: "UniProt", hint: "Protein name, gene or accession — e.g. insulin, TP53, P04637", example: "TP53" },
   { id: "pdb", label: "PDB", hint: "PDB ID or keyword — e.g. 4INS, hemoglobin, spike protein", example: "4INS" },
+  { id: "alphafold", label: "AlphaFold", hint: "UniProt accession or gene — e.g. P04637, TP53, Q9BYF1", example: "P04637" },
+  { id: "interpro", label: "InterPro", hint: "UniProt accession or gene — e.g. P04637, EGFR (or scan your own sequence)", example: "EGFR" },
+  { id: "ensembl", label: "Ensembl", hint: "Gene (BRCA1, ENSG00000012048) or variant (rs334, 11:5227002:T:A)", example: "BRCA1" },
   { id: "clinvar", label: "ClinVar", hint: "Gene, variant, rsID or condition — e.g. BRCA1, rs80357906, sickle cell", example: "BRCA1" },
+  { id: "reactome", label: "Reactome", hint: "Pathway topic, gene or ID — e.g. apoptosis, TP53, R-HSA-109581", example: "apoptosis" },
   { id: "pubchem", label: "PubChem", hint: "Compound name, CID or SMILES — e.g. aspirin, 2244, metformin", example: "metformin" },
 ];
 
@@ -433,12 +438,16 @@ export default function DatabasesPage() {
           <button className="btn btn-primary" type="submit" disabled={!input.trim()}>Search</button>
           <button className="btn btn-outline" type="button" onClick={() => open(tab, info.example)}>Example</button>
         </form>
-        <p className="small" style={{ marginBottom: 0 }}>Live data from UniProt, the RCSB Protein Data Bank, NCBI ClinVar and PubChem, shown as the databases report it.</p>
+        <p className="small" style={{ marginBottom: 0 }}>Live data from UniProt, the RCSB Protein Data Bank, AlphaFold DB, InterPro, Ensembl, NCBI ClinVar, Reactome and PubChem, shown as the databases report it.</p>
       </div>
       {tab === "uniprot" && <UniProtView q={q} open={open} />}
       {tab === "pdb" && <PdbView q={q} open={open} />}
       {tab === "clinvar" && <ClinVarView q={q} />}
       {tab === "pubchem" && <PubChemView q={q} />}
+      {tab === "alphafold" && <AlphaFoldView q={q} open={open as (t: string, q: string) => void} />}
+      {tab === "interpro" && <InterProView q={q} open={open as (t: string, q: string) => void} />}
+      {tab === "ensembl" && <EnsemblView q={q} open={open as (t: string, q: string) => void} />}
+      {tab === "reactome" && <ReactomeView q={q} />}
     </>
   );
 }

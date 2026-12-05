@@ -29,7 +29,11 @@ export default function MolViewer({ models, height = 340, surface = false, label
           const sel = { model: mdl };
           if (s === "cartoon") {
             // With a docked ligand on top, keep the protein slightly see-through so the ligand stays visible.
-            v.setStyle(sel, { cartoon: { color: m.color || "spectrum", opacity: models.length > 1 ? 0.75 : 1 } });
+            const cartoon = m.color === "plddt"
+              // AlphaFold confidence colours (pLDDT is stored in the B-factor column).
+              ? { colorfunc: (a: { b: number }) => (a.b >= 90 ? "#0053D6" : a.b >= 70 ? "#65CBF3" : a.b >= 50 ? "#FFDB13" : "#FF7D45") }
+              : { color: m.color || "spectrum" };
+            v.setStyle(sel, { cartoon: { ...cartoon, opacity: models.length > 1 ? 0.75 : 1 } });
             v.setStyle({ model: mdl, hetflag: true }, { stick: { colorscheme: "greenCarbon", radius: 0.25 } });
             v.setStyle({ model: mdl, resn: "HOH" }, {});
           } else if (s === "stick") {

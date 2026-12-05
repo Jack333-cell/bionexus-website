@@ -27,7 +27,7 @@ from fastapi import Query, FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, blast, dbs, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, viz  # noqa: E402
+from bionexus import __version__, ai, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, viz  # noqa: E402
 
 ncbi.configure()
 
@@ -239,6 +239,61 @@ def clinvar(req: Request, q: str = Query(..., max_length=200),
 @app.get("/api/py/pubchem")
 def pubchem(req: Request, q: str = Query(..., max_length=500), kind: Literal["auto", "name", "cid", "smiles"] = "auto"):
     return _lookup(lambda: dbs.pubchem_compound(q, kind), req)
+
+
+# ---------------------------------------------------------------- Stage 2 databases
+@app.get("/api/py/ensembl/gene")
+def ensembl_gene(req: Request, q: str = Query(..., max_length=80), species: str = Query("homo_sapiens", max_length=60)):
+    return _lookup(lambda: dbs2.ensembl_gene(q, species), req, "lookup")
+
+
+@app.get("/api/py/ensembl/vep")
+def ensembl_vep(req: Request, q: str = Query(..., max_length=200)):
+    return _lookup(lambda: dbs2.ensembl_vep(q), req, "lookup")
+
+
+@app.get("/api/py/alphafold")
+def alphafold(req: Request, q: str = Query(..., max_length=80), organism: str = Query("", max_length=60)):
+    return _lookup(lambda: dbs2.alphafold(q, organism), req, "lookup")
+
+
+@app.get("/api/py/interpro")
+def interpro(req: Request, q: str = Query(..., max_length=80), organism: str = Query("", max_length=60)):
+    return _lookup(lambda: dbs2.interpro(q, organism), req, "lookup")
+
+
+class IprIn(BaseModel):
+    sequence: str = Field(..., max_length=20000)
+
+
+@app.post("/api/py/interproscan")
+def interproscan_submit(body: IprIn, req: Request):
+    return {"job": _lookup(lambda: dbs2.interproscan_submit(body.sequence, blast._email()), req, "blast")}
+
+
+@app.get("/api/py/interproscan/{job}")
+def interproscan_check(job: str):
+    try:
+        st = dbs2.interproscan_status(job)
+        if st == "FINISHED":
+            return {"status": "done", **dbs2.interproscan_result(job)}
+        if st in ("RUNNING", "QUEUED", "PENDING"):
+            return {"status": "running"}
+        raise ApiError(502, f"InterProScan stopped with status {st}. Please submit again.")
+    except dbs.LookupError_ as e:
+        raise ApiError(404, str(e)) from e
+    except requests.RequestException as e:
+        raise ApiError(502, "EMBL-EBI didn't respond. Your job is still there; try again in a moment.", str(e)[:300]) from e
+
+
+@app.get("/api/py/reactome/search")
+def reactome_search(req: Request, q: str = Query(..., max_length=120), species: str = Query("Homo sapiens", max_length=60)):
+    return _lookup(lambda: dbs2.reactome_search(q, species), req, "lookup")
+
+
+@app.get("/api/py/reactome/{st_id}")
+def reactome_pathway(st_id: str, req: Request):
+    return _lookup(lambda: dbs2.reactome_pathway(st_id), req, "lookup")
 
 
 # ---------------------------------------------------------------- BLAST (runs on NCBI's servers)

@@ -102,9 +102,9 @@ export const features: Feature[] = [
     slug: "databases",
     href: "/tools/databases",
     title: "Biological databases",
-    summary: "UniProt, the Protein Data Bank, ClinVar and PubChem in one place, with a 3D structure viewer.",
+    summary: "UniProt, PDB, AlphaFold DB, InterPro, Ensembl, ClinVar, Reactome and PubChem in one place, with a 3D structure viewer.",
     detail:
-      "Look up proteins in UniProtKB (function, domains, GO terms, diseases, structures), open any PDB entry in an interactive 3D viewer, search ClinVar for clinically interpreted variants, and get PubChem compound properties with Lipinski's rule of five and a 3D conformer. Records link to each other and to the analysis tools.",
+      "Look up proteins in UniProtKB, open any PDB entry or AlphaFold predicted model in an interactive 3D viewer (coloured by pLDDT confidence), map protein domains with InterPro or scan your own sequence with InterProScan, explore genes, transcripts and orthologues in Ensembl, predict variant effects with Ensembl VEP, search ClinVar, browse Reactome pathways with diagrams, and get PubChem compound properties with Lipinski's rule of five. Records link to each other and to the analysis tools.",
     engine: "UniProt REST, RCSB PDB Data API, NCBI E-utilities, PubChem PUG REST, 3Dmol.js",
     labels: ["data"],
     status: "Live",
@@ -163,7 +163,7 @@ export const pipeline = [
   { title: "Upload", text: "A researcher pastes or uploads a DNA sequence, protein or dataset.", label: "data" },
   { title: "Validate", text: "BioNexus checks the format and alphabet before anything runs.", label: "computed" },
   { title: "Compute", text: "Python and Biopython calculate the properties exactly.", label: "computed" },
-  { title: "Query databases", text: "NCBI, GEO, UniProt, PDB, ClinVar, PubChem and BLAST are queried when needed.", label: "data" },
+  { title: "Query databases", text: "NCBI, GEO, UniProt, PDB, AlphaFold, InterPro, Ensembl, ClinVar, Reactome, PubChem and BLAST are queried when needed.", label: "data" },
   { title: "Explain", text: "An AI model explains the results it is given — in plain language.", label: "ai" },
   { title: "Report", text: "Download a report that keeps results and explanations separate.", label: "computed" },
 ] as const;
@@ -179,7 +179,7 @@ export const audience = [
 export const stack = [
   { role: "Languages", tool: "Python · R scripts" },
   { role: "AI explanations", tool: "Gemini · Groq" },
-  { role: "Biological databases", tool: "NCBI · GEO · ClinVar · PubChem · UniProt · PDB" },
+  { role: "Biological databases", tool: "NCBI · GEO · ClinVar · PubChem · UniProt · PDB · AlphaFold DB · InterPro · Ensembl · Reactome" },
   { role: "Sequence analysis", tool: "Biopython" },
   { role: "Statistics & ML", tool: "PyDESeq2 · SciPy · scikit-learn" },
   { role: "Docking & structures", tool: "AutoDock Vina (Webina) · 3Dmol.js" },
