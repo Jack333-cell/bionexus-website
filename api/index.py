@@ -27,7 +27,7 @@ from fastapi import Query, FastAPI, File, Form, Request, UploadFile  # noqa: E40
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, amr, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, vcf, viz  # noqa: E402
+from bionexus import __version__, ai, amr, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, vcf, viz, microbiome  # noqa: E402
 
 ncbi.configure()
 
@@ -359,6 +359,35 @@ def vcf_example():
 def vcf_gatk_script(sample: str = Query("sample1", max_length=40)):
     return Response(vcf.gatk_script(sample), media_type="text/x-shellscript",
                     headers={"Content-Disposition": 'attachment; filename="gatk_germline_bestpractices.sh"'})
+
+
+# ---------------------------------------------------------------- Microbiome (QIIME 2-style core metrics)
+@app.post("/api/py/microbiome")
+async def microbiome_analyse(req: Request, table: UploadFile | None = File(None), metadata: UploadFile | None = File(None),
+                             table_text: str = Form(""), metadata_text: str = Form(""), group: str = Form(""),
+                             depth: int = Form(0), rank: str = Form("genus")):
+    _consume("expression", req)
+    t = (await table.read(15_000_001)).decode("utf-8", "replace") if table is not None else table_text
+    m = (await metadata.read(2_000_001)).decode("utf-8", "replace") if metadata is not None else metadata_text
+    if len(t) > 15_000_000:
+        raise ApiError(400, "The feature table is larger than 15 MB. Filter rare features first.")
+    try:
+        return microbiome.analyse(t, m, group.strip(), depth or None, rank if rank in microbiome.RANKS else "genus")
+    except microbiome.MicrobiomeError as e:
+        raise ApiError(400, str(e)) from e
+
+
+@app.get("/api/py/microbiome/example")
+def microbiome_example():
+    t, m = microbiome.example()
+    return {"table": t, "metadata": m, "group": "dx",
+            "citation": "Baxter NT et al. (2016) Microbiota-based model improves the sensitivity of fecal immunochemical test for detecting colonic lesions. Genome Med 8:37. Data: riffomonas/minimalR-raw_data."}
+
+
+@app.get("/api/py/microbiome/qiime2-script")
+def microbiome_qiime2_script(group: str = Query("body-site", max_length=60), depth: int = Query(1000, ge=10, le=1_000_000)):
+    return Response(microbiome.qiime2_script(group, depth), media_type="text/x-shellscript",
+                    headers={"Content-Disposition": 'attachment; filename="qiime2_amplicon_workflow.sh"'})
 
 
 # ---------------------------------------------------------------- BLAST (runs on NCBI's servers)

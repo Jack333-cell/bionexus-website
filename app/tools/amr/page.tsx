@@ -33,7 +33,7 @@ export default function AmrPage() {
 
   return (
     <>
-      <h1 className="tools-title">🦠 Antimicrobial resistance genes</h1>
+      <h1 className="tools-title">💊 Antimicrobial resistance genes</h1>
       <div className="panel">
         <p className="small" style={{ marginTop: 0 }}>
           Screen a bacterial protein, gene, plasmid or contig (DNA or protein, FASTA or plain, up to 300 kb), or type a GenBank accession.

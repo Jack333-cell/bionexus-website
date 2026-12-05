@@ -61,3 +61,28 @@ def test_vcf_rejects_empty():
     from bionexus import vcf
     with pytest.raises(vcf.VcfError):
         vcf.parse("##fileformat=VCFv4.2\n")
+
+
+def test_microbiome_example_runs_and_permanova_detects_separation():
+    import numpy as np
+    import pandas as pd
+    from bionexus import microbiome as m
+    t, md = m.example()
+    r = m.analyse(t, md, "dx")
+    assert r["n_samples"] == 120 and r["taxa"]["rank"] == "genus" and len(r["alpha"]) == 120 - len(r["dropped"])
+    rng = np.random.default_rng(0)
+    a, b = rng.poisson(50, (10, 30)), rng.poisson(50, (10, 30))
+    b[:, :10] += 200
+    tab = pd.DataFrame(np.vstack([a, b]).T, columns=[f"s{i}" for i in range(20)], index=[f"f{i}" for i in range(30)])
+    tab.index.name = "#OTU ID"
+    meta = "sample-id\tg\n" + "\n".join(f"s{i}\t{'A' if i < 10 else 'B'}" for i in range(20))
+    res = m.analyse(tab.to_csv(sep="\t"), meta, "g")
+    assert res["permanova"]["bray_curtis"]["p_value"] <= 0.01
+
+
+def test_microbiome_alpha_values():
+    import pandas as pd
+    from bionexus import microbiome as m
+    a = m.alpha(pd.DataFrame([[5, 5, 0, 0], [1, 1, 1, 1]], index=["x", "y"]))
+    assert a.loc["x", "observed_features"] == 2 and abs(a.loc["x", "shannon"] - 1.0) < 1e-9
+    assert abs(a.loc["y", "shannon"] - 2.0) < 1e-9 and abs(a.loc["y", "simpson"] - 0.75) < 1e-9 and a.loc["y", "chao1"] == 10

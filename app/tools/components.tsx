@@ -17,7 +17,8 @@ const TOOLS = [
   { href: "/tools/expression", label: "Express.", icon: "🔥" },
   { href: "/tools/phylogeny", label: "Trees", icon: "🌳" },
   { href: "/tools/docking", label: "Docking", icon: "⚗️" },
-  { href: "/tools/amr", label: "AMR", icon: "🦠" },
+  { href: "/tools/amr", label: "AMR", icon: "💊" },
+  { href: "/tools/microbiome", label: "Microbiome", icon: "🦠" },
   { href: "/tools/visualise", label: "Charts", icon: "📊" },
   { href: "/tools/papers", label: "Papers", icon: "📄" },
   { href: "/tools/assistant", label: "Ask AI", icon: "💬" },
@@ -250,7 +251,7 @@ export function ScatterChart({ points, colors, xLabel, yLabel, vLines = [], hLin
       <text x={W - R} y={H - 8} textAnchor="end" className="chart-label">{maxX.toFixed(1)}</text>
       <text x={(L + W) / 2} y={H - 3} textAnchor="middle" className="chart-label" style={{ fontSize: 7 }}>{xLabel}</text>
       <text x={L - 3} y={sy(maxY / 1.05) + 3} textAnchor="end" className="chart-label">{(maxY / 1.05).toFixed(1)}</text>
-      <text x={L - 3} y={H - B} textAnchor="end" className="chart-label">{minY.toFixed(0)}</text>
+      <text x={L - 3} y={H - B} textAnchor="end" className="chart-label">{Math.abs(minY) < 10 ? minY.toFixed(1) : minY.toFixed(0)}</text>
       <text x={9} y={(T + H - B) / 2} transform={`rotate(-90 9 ${(T + H - B) / 2})`} textAnchor="middle" className="chart-label" style={{ fontSize: 7 }}>{yLabel}</text>
     </svg>
   );

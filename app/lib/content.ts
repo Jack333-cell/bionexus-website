@@ -135,6 +135,18 @@ export const features: Feature[] = [
     icon: "search",
   },
   {
+    slug: "microbiome",
+    href: "/tools/microbiome",
+    title: "Microbiome diversity (QIIME 2-style)",
+    summary: "Alpha and beta diversity, PCoA, PERMANOVA and taxa bar plots from a 16S/ITS feature table.",
+    detail:
+      "Upload a feature table exported from QIIME 2 (or a mothur .shared file) with sample metadata. BioNexus rarefies to an even depth and computes the QIIME 2 core metrics — observed features, Shannon, Simpson, Pielou evenness and Chao1 with Kruskal-Wallis tests, Bray-Curtis and Jaccard PCoA with PERMANOVA — plus top-taxa bar plots at any rank. A QIIME 2 workflow script and Galaxy hand-off cover denoising and taxonomy from raw reads.",
+    engine: "NumPy, SciPy (QIIME 2 core-metrics equivalents)",
+    labels: ["computed"],
+    status: "Live",
+    icon: "chart",
+  },
+  {
     slug: "phylogenetics",
     href: "/tools/phylogeny",
     title: "Phylogenetics (MEGA-style)",

@@ -1,0 +1,121 @@
+sample-id	dx	Age	Gender	Site
+2731670	normal	52	f	MD Anderson
+2165652	normal	55	f	Toronto
+2389650	normal	60	m	MD Anderson
+2677650	normal	44	f	MD Anderson
+2085653	normal	32	f	Dana Farber
+2337650	normal	62	f	U Michigan
+2189650	normal	76	f	U Michigan
+3477660	normal	56	f	MD Anderson
+3429653	normal	32	m	MD Anderson
+3495650	normal	55	f	Toronto
+3209651	normal	61	f	MD Anderson
+2015650	normal	51	f	Dana Farber
+3529653	normal	51	f	Dana Farber
+3407653	normal	49	m	MD Anderson
+2057650	normal	59	m	U of Michigan
+2277650	normal	47	f	Toronto
+2665650	normal	51	m	MD Anderson
+2083650	normal	29	f	Dana Farber
+2181650	normal	45	m	Toronto
+3245680	normal	47	f	MD Anderson
+3433650	normal	74	m	Dana Farber
+3293653	normal	52	f	MD Anderson
+2093650	normal	42	m	Dana Farber
+2603650	normal	55	f	MD Anderson
+3125660	normal	62	m	MD Anderson
+3251653	normal	57	f	MD Anderson
+2161653	normal	55	f	U Michigan
+2151650	normal	48	m	U Michigan
+3159650	normal	51	f	Dana Farber
+2149650	normal	44	f	U Michigan
+2917650	normal	58	f	MD Anderson
+2909653	normal	56	m	MD Anderson
+3499660	normal	46	f	Dana Farber
+3257660	normal	65	m	U Michigan
+3043652	normal	52	f	MD Anderson
+2907653	normal	55	f	MD Anderson
+3239650	normal	52	m	MD Anderson
+3063660	normal	52	m	MD Anderson
+2215650	normal	35	m	Toronto
+2353670	normal	70	m	U Michigan
+2647650	adenoma	75	m	Toronto
+2517650	adenoma	53	m	MD Anderson
+2411660	adenoma	69	m	Dana Farber
+2857650	adenoma	60	m	Dana Farber
+2437680	adenoma	59	m	Toronto
+2971660	adenoma	61	f	Toronto
+2923650	adenoma	54	f	Dana Farber
+2943650	adenoma	79	m	Toronto
+2125650	adenoma	68	f	U Michigan
+2751650	adenoma	59	m	MD Anderson
+2725650	adenoma	63	f	Dana Farber
+2639690	adenoma	69	m	Toronto
+3217660	adenoma	67	f	Toronto
+3411650	adenoma	77	m	Toronto
+3229650	adenoma	79	m	Toronto
+3417653	adenoma	74	m	Toronto
+2937653	adenoma	53	m	Toronto
+2795690	adenoma	47	m	Dana Farber
+2261650	adenoma	58	m	Dana Farber
+2915650	adenoma	81	f	Toronto
+3105660	adenoma	72	f	Dana Farber
+3277650	adenoma	76	f	Toronto
+3361650	adenoma	63	m	Toronto
+3249650	adenoma	62	m	MD Anderson
+3319650	adenoma	31	f	U Michigan
+2227660	adenoma	81	m	Toronto
+2229653	adenoma	67	f	Toronto
+2961650	adenoma	59	m	Toronto
+3131650	adenoma	52	f	Toronto
+3169650	adenoma	74	m	Toronto
+2637651	adenoma	72	m	Toronto
+3391652	adenoma	50	m	Toronto
+2265651	adenoma	58	m	Toronto
+2113670	adenoma	61	f	U Michigan
+2487651	adenoma	54	f	Toronto
+2065651	adenoma	76	m	Toronto
+3223650	adenoma	75	f	Toronto
+2995660	adenoma	47	f	U Michigan
+3031650	adenoma	86	f	Toronto
+2183650	adenoma	71	m	Toronto
+2355653	cancer	70	m	MD Anderson
+3445670	cancer	47	m	Dana Farber
+3431650	cancer	50	m	Dana Farber
+2325660	cancer	80	f	U Michigan
+3321660	cancer	84	f	U Michigan
+2541670	cancer	64	f	MD Anderson
+2567653	cancer	46	f	Dana Farber
+3387660	cancer	88	m	Dana Farber
+2705653	cancer	64	f	MD Anderson
+2841680	cancer	65	f	U Michigan
+2911680	cancer	81	f	U Michigan
+2887670	cancer	69	m	Dana Farber
+2633670	cancer	71	m	U Michigan
+2465680	cancer	32	m	Dana Farber
+2579680	cancer	55	m	Dana Farber
+2505651	cancer	57	m	Dana Farber
+2343650	cancer	72	m	Dana Farber
+2017660	cancer	78	m	Dana Farber
+2187680	cancer	78	f	Toronto
+2837680	cancer	58	m	Dana Farber
+2739651	cancer	65	m	MD Anderson
+2547670	cancer	51	f	MD Anderson
+2409670	cancer	80	m	Dana Farber
+3289650	cancer	79	f	U Michigan
+2255653	cancer	72	m	Dana Farber
+2373690	cancer	80	f	Toronto
+2395670	cancer	85	m	Toronto
+2787660	cancer	64	f	Dana Farber
+2829660	cancer	36	f	Dana Farber
+2267653	cancer	54	m	Dana Farber
+2863680	cancer	57	m	Toronto
+3117652	cancer	88	f	Dana Farber
+3119660	cancer	48	m	MD Anderson
+2827650	cancer	59	f	Dana Farber
+3203680	cancer	76	m	Toronto
+2405680	cancer	84	f	Dana Farber
+2903653	cancer	71	m	MD Anderson
+3281670	cancer	75	f	U Michigan
+2629651	cancer	52	m	U Michigan
+2527670	cancer	53	m	MD Anderson
