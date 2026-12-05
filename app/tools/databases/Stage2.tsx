@@ -506,7 +506,7 @@ export function IedbView({ q, open }: { q: string; open: Open }) {
             <Metric label="Loaded here" value={d.shown.toLocaleString()} hint="The map and table use the records loaded here" />
           </div>
           {d.length > 0 && (
-            <ChartCard title="Where tested epitopes fall on the antigen" file={`${d.accession}_epitope_map`}
+            <ChartCard kind="computed" title="Where tested epitopes fall on the antigen" file={`${d.accession}_epitope_map`}
               note={`Number of positive epitope records covering each residue (computed by BioNexus from ${d.shown.toLocaleString()} IEDB records). Peaks = immunodominant regions.`}
               csv={["residue,tcell,bcell", ...d.coverage_tcell.map((t, i) => `${i + 1},${t},${d.coverage_bcell[i]}`)].join("\n")}>
               <LineChart x={d.coverage_tcell.map((_, i) => i + 1)} y={kind === "bcell" ? d.coverage_bcell : kind === "tcell" ? d.coverage_tcell : d.coverage_tcell.map((t, i) => t + d.coverage_bcell[i])}

@@ -147,6 +147,30 @@ export const features: Feature[] = [
     icon: "chart",
   },
   {
+    slug: "single-cell",
+    href: "/tools/singlecell",
+    title: "Single-cell RNA-seq (Scanpy / Seurat)",
+    summary: "QC, UMAP, Leiden clusters, marker genes and cell-type prediction for 10x single-cell data.",
+    detail:
+      "Upload a 10x Genomics .h5, a zipped matrix folder, an .h5ad or a count table (up to 30,000 cells). BioNexus runs the standard Scanpy workflow — the same steps as Seurat — on its compute server: quality control, normalisation, highly variable genes, PCA, UMAP, Leiden clustering and Wilcoxon marker genes, with optional cell-type prediction by the BioNexus PBMC model. Download Seurat (R) and Scanpy (Python) scripts that reproduce the run.",
+    engine: "Scanpy, Leiden (igraph), UMAP; Seurat script export",
+    labels: ["computed", "ai"],
+    status: "Live",
+    icon: "chart",
+  },
+  {
+    slug: "ai-models",
+    href: "/tools/ai-models",
+    title: "AI models for biology",
+    summary: "ESM-2 protein language model and BioNexus's own trained DNA, protein and expression models.",
+    detail:
+      "Run Meta AI's ESM-2 (650M) for a zero-shot scan of every possible amino-acid substitution and score your own variants. Use BioNexus's own models — a protein subcellular-localisation predictor built on ESM-2 embeddings, convolutional DNA classifiers for promoters and coding sequence, and a single-cell PBMC cell-type predictor. Each model card lists its training data and accuracy on held-out test data.",
+    engine: "ESM-2 (MIT), PyTorch, scikit-learn",
+    labels: ["ai"],
+    status: "Live",
+    icon: "chat",
+  },
+  {
     slug: "phylogenetics",
     href: "/tools/phylogeny",
     title: "Phylogenetics (MEGA-style)",

@@ -1,0 +1,17 @@
+{
+ "task": "promoter",
+ "dataset": "Genomic Benchmarks: human_nontata_promoters",
+ "length": 251,
+ "classes": [
+  "non-promoter",
+  "promoter"
+ ],
+ "train": 24388,
+ "validation": 2709,
+ "test": 9034,
+ "test_accuracy": 0.8389,
+ "test_macro_f1": 0.8389,
+ "test_mcc": 0.6919,
+ "parameters": 121954,
+ "test_auroc": 0.906
+}

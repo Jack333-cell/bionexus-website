@@ -1,0 +1,87 @@
+{
+ "training_cells": 2638,
+ "genes": 1507,
+ "classes": [
+  "B cells",
+  "CD14+ Monocytes",
+  "CD4 T cells",
+  "CD8 T cells",
+  "Dendritic cells",
+  "FCGR3A+ Monocytes",
+  "Megakaryocytes",
+  "NK cells"
+ ],
+ "cv5_accuracy": 0.9469,
+ "cv5_balanced_accuracy": 0.9321,
+ "cv5_macro_f1": 0.9377,
+ "cv5_report": {
+  "B cells": {
+   "precision": 0.9883040935672515,
+   "recall": 0.9883040935672515,
+   "f1-score": 0.9883040935672515,
+   "support": 342.0
+  },
+  "CD14+ Monocytes": {
+   "precision": 0.975051975051975,
+   "recall": 0.9770833333333333,
+   "f1-score": 0.9760665972944849,
+   "support": 480.0
+  },
+  "CD4 T cells": {
+   "precision": 0.9559204840103717,
+   "recall": 0.9667832167832168,
+   "f1-score": 0.9613211647109953,
+   "support": 1144.0
+  },
+  "CD8 T cells": {
+   "precision": 0.8600682593856656,
+   "recall": 0.7974683544303798,
+   "f1-score": 0.8275862068965517,
+   "support": 316.0
+  },
+  "Dendritic cells": {
+   "precision": 0.9714285714285714,
+   "recall": 0.918918918918919,
+   "f1-score": 0.9444444444444444,
+   "support": 37.0
+  },
+  "FCGR3A+ Monocytes": {
+   "precision": 0.8980891719745223,
+   "recall": 0.94,
+   "f1-score": 0.9185667752442996,
+   "support": 150.0
+  },
+  "Megakaryocytes": {
+   "precision": 1.0,
+   "recall": 0.9333333333333333,
+   "f1-score": 0.9655172413793104,
+   "support": 15.0
+  },
+  "NK cells": {
+   "precision": 0.9056603773584906,
+   "recall": 0.935064935064935,
+   "f1-score": 0.9201277955271565,
+   "support": 154.0
+  },
+  "accuracy": 0.9469294920394238,
+  "macro avg": {
+   "precision": 0.944315366597106,
+   "recall": 0.9321195231789211,
+   "f1-score": 0.9377417898830618,
+   "support": 2638.0
+  },
+  "weighted avg": {
+   "precision": 0.9463637159783649,
+   "recall": 0.9469294920394238,
+   "f1-score": 0.946433859125475,
+   "support": 2638.0
+  }
+ },
+ "external_pbmc68k": {
+  "cells": 687,
+  "shared_genes": 764,
+  "accuracy": 0.5895,
+  "balanced_accuracy": 0.6016,
+  "note": "PBMC 68k bulk_labels come from correlation with FACS-sorted reference profiles (Zheng et al. 2017), not ground truth."
+ }
+}

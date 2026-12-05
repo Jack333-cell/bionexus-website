@@ -15,12 +15,14 @@ const TOOLS = [
   { href: "/tools/databases", label: "Databases", icon: "🗄️" },
   { href: "/tools/variants", label: "Variants", icon: "🔬" },
   { href: "/tools/expression", label: "Express.", icon: "🔥" },
+  { href: "/tools/singlecell", label: "Single-cell", icon: "🧫" },
   { href: "/tools/phylogeny", label: "Trees", icon: "🌳" },
   { href: "/tools/docking", label: "Docking", icon: "⚗️" },
   { href: "/tools/amr", label: "AMR", icon: "💊" },
   { href: "/tools/microbiome", label: "Microbiome", icon: "🦠" },
   { href: "/tools/visualise", label: "Charts", icon: "📊" },
   { href: "/tools/papers", label: "Papers", icon: "📄" },
+  { href: "/tools/ai-models", label: "AI models", icon: "🤖" },
   { href: "/tools/assistant", label: "Ask AI", icon: "💬" },
   { href: "/tools/report", label: "Report", icon: "📑" },
 ];
@@ -177,8 +179,8 @@ function standaloneSvg(svg: SVGSVGElement, title: string): string {
   return new XMLSerializer().serializeToString(clone);
 }
 
-export function ChartCard({ title, note, file, csv, children }: {
-  title: string; note?: string; file: string; csv: string; children: React.ReactNode;
+export function ChartCard({ title, note, file, csv, children, kind = "computed" }: {
+  title: string; note?: string; file: string; csv: string; children: React.ReactNode; kind?: "computed" | "ai" | "data";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const svg = () => ref.current?.querySelector("svg") as SVGSVGElement | null;
@@ -186,7 +188,7 @@ export function ChartCard({ title, note, file, csv, children }: {
     <div className="panel" style={{ marginTop: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <h3 style={{ margin: 0, fontSize: "1.05rem" }}>{title}</h3>
-        <Label kind="computed">Computed</Label>
+        <Label kind={kind}>{kind === "ai" ? "AI model prediction" : kind === "data" ? "Database" : "Computed"}</Label>
       </div>
       <div ref={ref} style={{ marginTop: 10 }}>{children}</div>
       {note && <p className="small" style={{ margin: "8px 0 0" }}>{note}</p>}
