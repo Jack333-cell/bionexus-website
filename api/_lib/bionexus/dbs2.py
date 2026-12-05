@@ -313,3 +313,55 @@ def reactome_pathway(st_id: str) -> dict:
         "diagram_png": f"{REACTOME}/exporter/diagram/{st_id}.png?quality=7&diagramProfile=Modern",
         "url": f"https://reactome.org/PathwayBrowser/#/{st_id}", "source": "Reactome Content Service (CC BY 4.0)",
     }
+
+
+# ---------------------------------------------------------------- IEDB (epitope database records)
+IEDB = "https://query-api.iedb.org"
+
+
+def iedb_epitopes(q: str, kind: str = "all", organism: str = "") -> dict:
+    """Experimentally tested epitopes for a protein antigen, from the IEDB database (query API).
+
+    Only database records are shown. IEDB's prediction tools (e.g. NetMHCpan) are free for
+    academic/non-profit use only, so BioNexus links to them instead of running them.
+    """
+    acc = resolve_uniprot(q, organism)
+    params = {"parent_source_antigen_iris": f"cs.{{UNIPROT:{acc}}}", "limit": 1000, "order": "structure_id",
+              "select": "structure_id,linear_sequence,structure_type,curated_source_antigens,qualitative_measures,"
+                        "mhc_allele_names,mhc_classes,host_organism_names,disease_names,tcell_ids,bcell_ids,elution_ids,reference_ids"}
+    if kind == "tcell":
+        params["tcell_ids"] = "not.is.null"
+    elif kind == "bcell":
+        params["bcell_ids"] = "not.is.null"
+    try:
+        r = requests.get(f"{IEDB}/epitope_search", params=params, headers={**JSON, "Prefer": "count=exact"}, timeout=60)
+    except requests.RequestException:
+        raise LookupError_("The IEDB didn't respond. Try again in a minute.")
+    r.raise_for_status()
+    total = int((r.headers.get("Content-Range", "/0").split("/")[-1] or 0) or 0)
+    uni = requests.get(f"https://rest.uniprot.org/uniprotkb/{acc}.json", params={"fields": "length,protein_name,organism_name,sequence"},
+                       headers=UA, timeout=TIMEOUT).json()
+    length = uni.get("sequence", {}).get("length") or 0
+    name = (uni.get("proteinDescription", {}).get("recommendedName") or {}).get("fullName", {}).get("value", "")
+    eps, cover_t, cover_b = [], [0] * (length + 1), [0] * (length + 1)
+    for e in r.json():
+        ant = next((a for a in (e.get("curated_source_antigens") or []) if (a.get("accession") or "").split(".")[0] == acc), {})
+        s, en = ant.get("starting_position"), ant.get("ending_position")
+        pos = bool(e.get("qualitative_measures")) and any(m.startswith("Positive") for m in e["qualitative_measures"])
+        t, b = bool(e.get("tcell_ids")), bool(e.get("bcell_ids"))
+        if s and en and pos and length:
+            for i in range(max(1, s), min(length, en) + 1):
+                if t:
+                    cover_t[i] += 1
+                if b:
+                    cover_b[i] += 1
+        eps.append({"id": e["structure_id"], "sequence": e.get("linear_sequence") or "", "type": e.get("structure_type", ""),
+                    "start": s, "end": en, "positive": pos, "tcell": t, "bcell": b, "elution": bool(e.get("elution_ids")),
+                    "mhc": (e.get("mhc_allele_names") or [])[:6], "mhc_class": e.get("mhc_classes") or [],
+                    "hosts": (e.get("host_organism_names") or [])[:4], "diseases": (e.get("disease_names") or [])[:4],
+                    "references": len(e.get("reference_ids") or [])})
+    eps.sort(key=lambda x: (not x["positive"], -x["references"], x["start"] or 0))
+    return {"accession": acc, "name": name, "organism": uni.get("organism", {}).get("scientificName", ""), "length": length,
+            "total": total, "shown": len(eps), "epitopes": eps[:300], "coverage_tcell": cover_t[1:], "coverage_bcell": cover_b[1:],
+            "url": f"https://www.iedb.org/antigen/UNIPROT:{acc}",
+            "source": "Immune Epitope Database (IEDB) query API — database records"}

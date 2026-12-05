@@ -5,6 +5,7 @@ import Label from "../../components/Label";
 import { AddToReport, ErrorBox, Metric, saveBlob } from "../components";
 import { mdTable } from "../lib";
 import MolViewer from "../MolViewer";
+import { PymolButton } from "../Handoff";
 
 /* ---------- PDB helpers (pure text processing in the browser) ---------- */
 type Atom = { rec: string; name: string; resn: string; chain: string; resi: string; x: number; y: number; z: number; el: string; line: string };
@@ -346,8 +347,11 @@ export default function DockingPage() {
               <button className="btn btn-outline btn-sm" onClick={() => saveBlob(new Blob([
                 `receptor = receptor.pdbqt\nligand = ligand.pdbqt\ncenter_x = ${box.cx}\ncenter_y = ${box.cy}\ncenter_z = ${box.cz}\nsize_x = ${box.sx}\nsize_y = ${box.sy}\nsize_z = ${box.sz}\nexhaustiveness = ${exh}\nnum_modes = 9\nenergy_range = 3\nseed = 42\n`],
                 { type: "text/plain" }), "vina_config.txt")}>Vina config (reproduce offline)</button>
+              <PymolButton label="PyMOL script (.pml)" spec={{ name: `receptor_${recName}`, file: `receptor_${recName}.pdb`.replace(/[^A-Za-z0-9_.-]/g, "_"),
+                ligandFile: `docked_${recName}_${ligName}.pdbqt`.replace(/[^A-Za-z0-9_.-]/g, "_") }} />
             </div>
             <p className="small" style={{ marginBottom: 0 }}>
+              For PyMOL: download the prepared receptor and the poses into the same folder as the .pml script, then run the script.<br />
               Vina scores estimate binding affinity (more negative = stronger predicted binding); they are not measured values.
               Validate by redocking a known ligand (e.g. 3PTB + benzamidine) and compare with experiments before drawing conclusions.
             </p>

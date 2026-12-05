@@ -23,11 +23,11 @@ if not os.access(os.path.expanduser("~"), os.W_OK):
     os.environ["HOME"] = "/tmp"
 
 import Bio  # noqa: E402
-from fastapi import Query, FastAPI, File, Request, UploadFile  # noqa: E402
+from fastapi import Query, FastAPI, File, Form, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from bionexus import __version__, ai, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, viz  # noqa: E402
+from bionexus import __version__, ai, amr, blast, dbs, dbs2, dna, enrich, expression, geo, phylo, limits, ncbi, protein, report, vcf, viz  # noqa: E402
 
 ncbi.configure()
 
@@ -294,6 +294,71 @@ def reactome_search(req: Request, q: str = Query(..., max_length=120), species: 
 @app.get("/api/py/reactome/{st_id}")
 def reactome_pathway(st_id: str, req: Request):
     return _lookup(lambda: dbs2.reactome_pathway(st_id), req, "lookup")
+
+
+@app.get("/api/py/iedb")
+def iedb(req: Request, q: str = Query(..., max_length=80), kind: Literal["all", "tcell", "bcell"] = "all",
+         organism: str = Query("", max_length=60)):
+    return _lookup(lambda: dbs2.iedb_epitopes(q, kind, organism), req, "lookup")
+
+
+# ---------------------------------------------------------------- AMR gene screening
+class AmrIn(BaseModel):
+    text: str = Field(..., max_length=400_000)
+
+
+ACCESSION_RE = re.compile(r"^[A-Z]{1,2}_?\d{5,9}(\.\d+)?$")
+
+
+@app.post("/api/py/amr")
+def amr_screen(body: AmrIn, req: Request):
+    _consume("expression", req)
+    text = body.text.strip()
+    source = ""
+    if ACCESSION_RE.match(text):
+        try:
+            rid, desc, seq = ncbi.fetch_sequence(text, "protein" if text.startswith(("WP_", "NP_", "XP_", "YP_")) else "nucleotide")
+        except Exception as e:  # noqa: BLE001
+            raise ApiError(404, f"Couldn't fetch {text} from NCBI. Check the accession.", str(e)[:200]) from e
+        if len(seq) > amr.MAX_DNA:
+            raise ApiError(400, f"{text} is {len(seq):,} long; the screen accepts up to {amr.MAX_DNA:,} bases. Paste a contig or region instead.")
+        text, source = f">{rid} {desc}\n{seq}", f"{rid} {desc}"
+    try:
+        res = amr.screen(text)
+    except amr.AmrError as e:
+        raise ApiError(400, str(e)) from e
+    return {**res, "fetched": source}
+
+
+# ---------------------------------------------------------------- VCF statistics + VEP annotation
+@app.post("/api/py/vcf")
+async def vcf_analyse(req: Request, file: UploadFile | None = File(None), text: str = Form(""), annotate: bool = Form(True)):
+    _consume("expression", req)
+    raw = await file.read(vcf.MAX_BYTES + 1) if file is not None else text.encode()
+    try:
+        text = vcf.read_bytes(raw)
+        samples, recs = vcf.parse(text)
+        out = {"stats": vcf.stats(samples, recs), "annotation": [], "annotation_error": "", "annotated": 0}
+        if annotate:
+            try:
+                out["annotation"] = vcf.annotate(recs)
+                out["annotated"] = min(len(recs), vcf.MAX_ANNOTATE)
+            except vcf.VcfError as e:
+                out["annotation_error"] = str(e)
+        return out
+    except vcf.VcfError as e:
+        raise ApiError(400, str(e)) from e
+
+
+@app.get("/api/py/vcf/example")
+def vcf_example():
+    return Response(open(vcf.EXAMPLE).read(), media_type="text/plain")
+
+
+@app.get("/api/py/vcf/gatk-script")
+def vcf_gatk_script(sample: str = Query("sample1", max_length=40)):
+    return Response(vcf.gatk_script(sample), media_type="text/x-shellscript",
+                    headers={"Content-Disposition": 'attachment; filename="gatk_germline_bestpractices.sh"'})
 
 
 # ---------------------------------------------------------------- BLAST (runs on NCBI's servers)

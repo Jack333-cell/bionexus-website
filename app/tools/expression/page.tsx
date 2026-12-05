@@ -8,6 +8,7 @@ import { api, mdTable } from "../lib";
 import Enrichment, { guessOrganism } from "./Enrichment";
 import GeoPicker, { type GeoChoice } from "./GeoPicker";
 import CodeExport from "../CodeExport";
+import { GalaxyHandoff } from "../Handoff";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -402,6 +403,7 @@ export default function ExpressionPage() {
           </div>
         </>
       )}
+      <GalaxyHandoff tutorial="rnaseq" note="Start from raw FASTQ reads in Galaxy (quality control, alignment, featureCounts), then bring the count table back here for DESeq2, PCA and enrichment." />
     </>
   );
 }

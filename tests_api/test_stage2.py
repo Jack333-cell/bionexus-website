@@ -30,3 +30,34 @@ def test_interproscan_input_checks(seq, msg):
 def test_interproscan_job_id_checked():
     with pytest.raises(LookupError_):
         dbs2.interproscan_status("../../etc/passwd")
+
+
+def test_amr_finds_bla_tem1_exactly():
+    from bionexus import amr
+    db = amr._db()
+    i = next(k for k, x in enumerate(db["info"]) if x["gene"] == "blaTEM-1")
+    res = amr.screen(f">q\n{db['seqs'][i]}")
+    assert res["hits"][0]["gene"] == "blaTEM-1" and res["hits"][0]["call"] == "Exact match"
+    assert "BETA-LACTAM" in res["classes"]
+
+
+def test_amr_random_protein_has_no_hits():
+    import random
+    from bionexus import amr
+    random.seed(7)
+    assert amr.screen("".join(random.choice(amr.AA) for _ in range(400)))["hits"] == []
+
+
+def test_vcf_stats_ti_tv():
+    from bionexus import vcf
+    samples, recs = vcf.parse("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n1\t10\t.\tA\tG\t50\tPASS\t.\tGT\t0/1\n"
+                              "1\t20\t.\tC\tA\t30\tPASS\t.\tGT\t1/1\n2\t5\t.\tAT\tA\t.\tLowQual\t.\tGT\t./.\n")
+    st = vcf.stats(samples, recs)
+    assert st["ti"] == 1 and st["tv"] == 1 and st["ti_tv"] == 1.0
+    assert st["types"]["deletion"] == 1 and st["genotypes"]["S1"] == {"het": 1, "hom_alt": 1, "missing": 1}
+
+
+def test_vcf_rejects_empty():
+    from bionexus import vcf
+    with pytest.raises(vcf.VcfError):
+        vcf.parse("##fileformat=VCFv4.2\n")

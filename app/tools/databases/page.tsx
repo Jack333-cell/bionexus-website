@@ -5,9 +5,10 @@ import Label from "../../components/Label";
 import { AddToReport, ErrorBox, Metric } from "../components";
 import { api, mdTable } from "../lib";
 import MolViewer from "../MolViewer";
-import { AlphaFoldView, EnsemblView, InterProView, ReactomeView } from "./Stage2";
+import { AlphaFoldView, EnsemblView, IedbView, InterProView, ReactomeView } from "./Stage2";
+import { PymolButton } from "../Handoff";
 
-type Tab = "uniprot" | "pdb" | "alphafold" | "interpro" | "ensembl" | "clinvar" | "reactome" | "pubchem";
+type Tab = "uniprot" | "pdb" | "alphafold" | "interpro" | "ensembl" | "clinvar" | "reactome" | "iedb" | "pubchem";
 const TABS: { id: Tab; label: string; hint: string; example: string }[] = [
   { id: "uniprot", label: "UniProt", hint: "Protein name, gene or accession — e.g. insulin, TP53, P04637", example: "TP53" },
   { id: "pdb", label: "PDB", hint: "PDB ID or keyword — e.g. 4INS, hemoglobin, spike protein", example: "4INS" },
@@ -16,6 +17,7 @@ const TABS: { id: Tab; label: string; hint: string; example: string }[] = [
   { id: "ensembl", label: "Ensembl", hint: "Gene (BRCA1, ENSG00000012048) or variant (rs334, 11:5227002:T:A)", example: "BRCA1" },
   { id: "clinvar", label: "ClinVar", hint: "Gene, variant, rsID or condition — e.g. BRCA1, rs80357906, sickle cell", example: "BRCA1" },
   { id: "reactome", label: "Reactome", hint: "Pathway topic, gene or ID — e.g. apoptosis, TP53, R-HSA-109581", example: "apoptosis" },
+  { id: "iedb", label: "IEDB epitopes", hint: "Antigen UniProt accession or name — e.g. P0DTC2 (SARS-CoV-2 spike), P03452", example: "P0DTC2" },
   { id: "pubchem", label: "PubChem", hint: "Compound name, CID or SMILES — e.g. aspirin, 2244, metformin", example: "metformin" },
 ];
 
@@ -255,6 +257,7 @@ function PdbView({ q, open }: { q: string; open: (t: Tab, q: string) => void }) 
             <a className="btn btn-outline btn-sm" href={entry.pdb_format_url} download>Download .pdb</a>
             <a className="btn btn-outline btn-sm" href={entry.structure_url} download>Download .cif</a>
             <a className="btn btn-outline btn-sm" href={`/tools/docking?pdb=${entry.id}`}>Dock a ligand</a>
+            <PymolButton spec={{ name: entry.id, fetch: entry.id }} />
             <a className="btn btn-outline btn-sm" href={entry.url} target="_blank" rel="noopener">Open on RCSB</a>
           </div>
           <div style={{ marginTop: 12 }}>
@@ -438,7 +441,7 @@ export default function DatabasesPage() {
           <button className="btn btn-primary" type="submit" disabled={!input.trim()}>Search</button>
           <button className="btn btn-outline" type="button" onClick={() => open(tab, info.example)}>Example</button>
         </form>
-        <p className="small" style={{ marginBottom: 0 }}>Live data from UniProt, the RCSB Protein Data Bank, AlphaFold DB, InterPro, Ensembl, NCBI ClinVar, Reactome and PubChem, shown as the databases report it.</p>
+        <p className="small" style={{ marginBottom: 0 }}>Live data from UniProt, the RCSB Protein Data Bank, AlphaFold DB, InterPro, Ensembl, NCBI ClinVar, Reactome, IEDB and PubChem, shown as the databases report it.</p>
       </div>
       {tab === "uniprot" && <UniProtView q={q} open={open} />}
       {tab === "pdb" && <PdbView q={q} open={open} />}
@@ -448,6 +451,7 @@ export default function DatabasesPage() {
       {tab === "interpro" && <InterProView q={q} open={open as (t: string, q: string) => void} />}
       {tab === "ensembl" && <EnsemblView q={q} open={open as (t: string, q: string) => void} />}
       {tab === "reactome" && <ReactomeView q={q} />}
+      {tab === "iedb" && <IedbView q={q} open={open as (t: string, q: string) => void} />}
     </>
   );
 }

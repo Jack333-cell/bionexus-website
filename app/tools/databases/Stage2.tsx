@@ -7,6 +7,7 @@ import Label from "../../components/Label";
 import { AddToReport, ChartCard, ErrorBox, LineChart, Metric } from "../components";
 import { api, mdTable } from "../lib";
 import MolViewer from "../MolViewer";
+import { PymolButton } from "../Handoff";
 
 type Open = (tab: string, q: string) => void;
 
@@ -206,6 +207,7 @@ export function AlphaFoldView({ q, open }: { q: string; open: Open }) {
           <div className="row-wrap" style={{ marginTop: 10 }}>
             <a className="btn btn-outline btn-sm" href={a.pdb_url} download>Download .pdb</a>
             <a className="btn btn-outline btn-sm" href={a.cif_url} download>Download .cif</a>
+            <PymolButton spec={{ name: `AF_${a.accession}`, url: a.pdb_url, plddt: true }} />
             <button className="btn btn-outline btn-sm" onClick={() => open("interpro", a.accession)}>InterPro domains</button>
             <button className="btn btn-outline btn-sm" onClick={() => open("uniprot", a.accession)}>UniProt entry</button>
             <a className="btn btn-outline btn-sm" href={a.url} target="_blank" rel="noopener">Open on AlphaFold DB</a>
@@ -462,6 +464,82 @@ export function ReactomeView({ q }: { q: string }) {
               computed: mdTable([["Pathway", `${p.name} (${p.id})`], ["Species", p.species], ["Genes/proteins", p.genes.length], ["Small molecules", p.chemicals.length]]) +
                 (p.summary ? `\n\n**Summary (Reactome).** ${p.summary}` : ""),
               software: "Reactome Content Service", ai_text: "", ai_model: "", sources: [p.url],
+            })} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------------- IEDB ---------------- */
+type Epitope = { id: number; sequence: string; type: string; start: number | null; end: number | null; positive: boolean; tcell: boolean; bcell: boolean;
+  elution: boolean; mhc: string[]; mhc_class: string[]; hosts: string[]; diseases: string[]; references: number };
+type IedbRes = { accession: string; name: string; organism: string; length: number; total: number; shown: number; epitopes: Epitope[];
+  coverage_tcell: number[]; coverage_bcell: number[]; url: string };
+
+export function IedbView({ q, open }: { q: string; open: Open }) {
+  const [kind, setKind] = useState<"all" | "tcell" | "bcell">("all");
+  const { data: d, busy, err } = useLookup<IedbRes>(q.trim() ? `iedb?q=${encodeURIComponent(q.trim())}&kind=${kind}` : null);
+  const [only, setOnly] = useState(true);
+  const rows = d ? d.epitopes.filter((e) => !only || e.positive) : [];
+  return (
+    <>
+      <div className="row-wrap" style={{ marginTop: 8 }}>
+        {(["all", "tcell", "bcell"] as const).map((k) => (
+          <button key={k} className={`btn btn-sm ${kind === k ? "btn-primary" : "btn-outline"}`} onClick={() => setKind(k)}>
+            {k === "all" ? "All epitopes" : k === "tcell" ? "T-cell" : "B-cell"}
+          </button>
+        ))}
+        <label className="small"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Positive assays only</label>
+      </div>
+      <ErrorBox error={err} />
+      {busy && <p className="small">Searching the Immune Epitope Database…</p>}
+      {d && (
+        <div className="panel" style={{ marginTop: 12 }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: "1.2rem" }}>{d.name} ({d.accession})</h2>
+          <Label kind="data">Database · Immune Epitope Database (IEDB)</Label>
+          <div className="metric-grid">
+            <Metric label="Organism" value={<i>{d.organism}</i>} />
+            <Metric label="Antigen length" value={`${d.length} aa`} />
+            <Metric label="Epitope records" value={d.total.toLocaleString()} />
+            <Metric label="Loaded here" value={d.shown.toLocaleString()} hint="The map and table use the records loaded here" />
+          </div>
+          {d.length > 0 && (
+            <ChartCard title="Where tested epitopes fall on the antigen" file={`${d.accession}_epitope_map`}
+              note={`Number of positive epitope records covering each residue (computed by BioNexus from ${d.shown.toLocaleString()} IEDB records). Peaks = immunodominant regions.`}
+              csv={["residue,tcell,bcell", ...d.coverage_tcell.map((t, i) => `${i + 1},${t},${d.coverage_bcell[i]}`)].join("\n")}>
+              <LineChart x={d.coverage_tcell.map((_, i) => i + 1)} y={kind === "bcell" ? d.coverage_bcell : kind === "tcell" ? d.coverage_tcell : d.coverage_tcell.map((t, i) => t + d.coverage_bcell[i])}
+                xLabel="Residue" yLabel="Epitope records" color={kind === "bcell" ? "#6C3483" : "var(--teal)"} />
+            </ChartCard>
+          )}
+          <div style={{ overflowX: "auto", marginTop: 10 }}>
+            <table className="data-table"><thead><tr><th>Epitope</th><th>Position</th><th>Assays</th><th>MHC restriction</th><th>References</th></tr></thead>
+              <tbody>{rows.slice(0, 60).map((e) => (
+                <tr key={e.id}><td>{ext(`https://www.iedb.org/epitope/${e.id}`, e.sequence || e.type)}</td><td>{e.start ? `${e.start}–${e.end}` : "—"}</td>
+                  <td className="small">{[e.tcell && "T cell", e.bcell && "B cell", e.elution && "MHC ligand"].filter(Boolean).join(", ")}{!e.positive && " (negative)"}</td>
+                  <td className="small">{e.mhc.slice(0, 4).join(", ")}{e.mhc.length > 4 ? " …" : ""}{!e.mhc.length && "—"}</td><td>{e.references}</td></tr>
+              ))}</tbody></table>
+          </div>
+          <p className="small">{rows.length > 60 ? `Showing 60 of ${rows.length}, most-cited first. ` : ""}Records are experimental results curated by the IEDB, not predictions.</p>
+          <div className="panel" style={{ background: "var(--mint-soft, #eef8f6)" }}>
+            <p className="small" style={{ margin: 0 }}>
+              <b>Predict new epitopes:</b> IEDB&apos;s prediction tools (MHC-I/II binding with NetMHCpan, B-cell BepiPred) are free for academic and non-profit use;
+              companies need a licence from the IEDB. Run them on the IEDB site:{" "}
+              {ext("https://nextgen-tools.iedb.org/", "IEDB Next-Generation Tools")} · {ext("https://tools.iedb.org/mhci/", "MHC-I binding")} · {ext("https://tools.iedb.org/bcell/", "B-cell epitopes")}.
+            </p>
+          </div>
+          <div className="row-wrap" style={{ marginTop: 10 }}>
+            <button className="btn btn-outline btn-sm" onClick={() => open("uniprot", d.accession)}>UniProt entry</button>
+            <button className="btn btn-outline btn-sm" onClick={() => open("alphafold", d.accession)}>AlphaFold model</button>
+            <a className="btn btn-outline btn-sm" href={d.url} target="_blank" rel="noopener">Open on IEDB</a>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <AddToReport build={() => ({
+              title: `IEDB epitopes — ${d.name} (${d.accession})`, kind: "IEDB epitopes",
+              computed: mdTable([["Antigen", `${d.name} (${d.accession})`], ["Epitope records in IEDB", d.total], ...rows.slice(0, 12).map((e) =>
+                [e.sequence, `${e.start}–${e.end} · ${[e.tcell && "T cell", e.bcell && "B cell"].filter(Boolean).join("/")} · ${e.mhc.slice(0, 3).join(", ")}`] as [string, string])]),
+              software: "Immune Epitope Database query API; coverage computed by BioNexus", ai_text: "", ai_model: "", sources: [d.url],
             })} />
           </div>
         </div>
