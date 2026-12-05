@@ -34,14 +34,18 @@ def main(d):
     fam = pd.read_csv(f"{d}/fam.tsv", sep="\t").set_index("Entry")["Protein families"]
     groups = df.Entry.map(fam).fillna(df.Entry).values  # no family → its own group
     cache = f"{d}/emb_esm2_35M.npy"
+    part = f"{d}/emb_esm2_35M.partial.npy"
     if os.path.exists(cache):
         x = np.load(cache)
     else:
+        x = np.load(part) if os.path.exists(part) else np.full((len(df), 480), np.nan, dtype=np.float32)
         t = time.time()
-        x = np.zeros((len(df), 480), dtype=np.float32)
         for i in range(0, len(df), 50):
+            if not np.isnan(x[i:i + 50]).any():
+                continue  # already embedded (resumed run)
             x[i:i + 50] = esm.embed(df.Sequence.iloc[i:i + 50].tolist())
-            if i % 1000 == 0:
+            if i % 500 == 0:
+                np.save(part, x)
                 print(f"embedded {i}/{len(df)} ({time.time() - t:.0f}s)", flush=True)
         np.save(cache, x)
     y = df.label.values

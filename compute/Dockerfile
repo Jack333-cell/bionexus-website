@@ -1,4 +1,4 @@
-# BioNexus compute — Hugging Face Space (Docker SDK, CPU basic).
+# BioNexus compute — container for Google Cloud Run (or a Hugging Face Docker Space).
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 HF_HOME=/home/user/.cache/huggingface BNX_DATA=/home/user/data OMP_NUM_THREADS=2
 RUN useradd -m -u 1000 user && apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
@@ -12,4 +12,5 @@ RUN python -c "from transformers import AutoTokenizer, EsmForMaskedLM as M; [ (A
  && mkdir -p /home/user/data && python -c "import scanpy as sc; sc.settings.datasetdir='/home/user/data'; sc.datasets.pbmc3k()"
 COPY --chown=user . .
 EXPOSE 7860
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860", "--workers", "1"]
+# Cloud Run passes $PORT; Hugging Face uses 7860.
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1 --timeout-keep-alive 75"]

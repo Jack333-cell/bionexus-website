@@ -17,6 +17,7 @@ from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -48,6 +49,9 @@ def _limit(req: Request, kind: str):
 
 # ------------------------------------------------------------------ jobs
 _pool = ThreadPoolExecutor(max_workers=1)
+# On hosts that only give CPU while a request is open (Google Cloud Run default), run jobs inside the request.
+SYNC_JOBS = os.environ.get("SYNC_JOBS", "") == "1" or "K_SERVICE" in os.environ  # K_SERVICE is set by Cloud Run
+_run_lock = threading.Lock()
 _jobs: dict[str, dict] = {}
 _jlock = threading.Lock()
 
@@ -66,6 +70,7 @@ def _submit(kind: str, fn, *args, **kw) -> dict:
         _jobs[jid]["progress"] = msg
 
     def work():
+      with _run_lock:  # one heavy analysis at a time on a small server
         _jobs[jid]["status"] = "running"
         try:
             _jobs[jid]["result"] = fn(*args, progress=progress, **kw)
@@ -76,7 +81,10 @@ def _submit(kind: str, fn, *args, **kw) -> dict:
             traceback.print_exc()
             _jobs[jid].update(status="error", error=f"The analysis failed ({type(e).__name__}). Please check the input and try again.")
 
-    _pool.submit(work)
+    if SYNC_JOBS:
+        work()  # Cloud Run (request-based CPU): finish inside the request, the browser's first poll gets the result
+    else:
+        _pool.submit(work)
     return {"job": jid, "position": queued + 1}
 
 
@@ -122,7 +130,7 @@ async def singlecell(req: Request, file: UploadFile | None = File(None), example
     params = dict(min_genes=max(0, min_genes), max_mt=min(100.0, max(1.0, max_mt)), max_genes=max_genes or None,
                   n_hvg=min(5000, max(200, n_hvg)), n_pcs=min(50, max(5, n_pcs)), resolution=min(3.0, max(0.05, resolution)))
     predict = own_models.predict_pbmc_types if predict_types else None
-    return _submit("singlecell", sc_mod.run, adata, predict=predict, **params)
+    return await run_in_threadpool(_submit, "singlecell", sc_mod.run, adata, predict=predict, **params)
 
 
 # ------------------------------------------------------------------ ESM-2
