@@ -64,7 +64,7 @@ function EsmTab() {
           <b>ESM-2</b> (Meta AI, 150 million parameters) runs in your browser — your sequence never leaves your device. It learned the &ldquo;grammar&rdquo; of proteins from 65 million sequences. Without any training on mutations, it scores how natural
           each possible amino-acid substitution looks — a zero-shot estimate of mutational tolerance (Meier et al. 2021).
         </p>
-        <textarea className="input" rows={5} style={{ width: "100%", fontFamily: "monospace" }} value={seq} onChange={(e) => setSeq(e.target.value)} placeholder=">my_protein\nMEEPQSDPSV…" />
+        <textarea className="input" rows={5} style={{ width: "100%", fontFamily: "monospace" }} value={seq} onChange={(e) => setSeq(e.target.value)} placeholder={">my_protein\nMEEPQSDPSV…"} />
         <input className="input" style={{ width: "100%", marginTop: 6 }} value={vars} onChange={(e) => setVars(e.target.value)} placeholder="Variants to score (optional, up to 10): R175H, R273H, P72R" />
         <div className="row-wrap" style={{ marginTop: 8 }}>
           <button className="btn btn-primary" disabled={!!status || !seq.trim()} onClick={() => run()}>{status ? "Running…" : "Run ESM-2"}</button>
