@@ -23,7 +23,7 @@ export default function AboutPage() {
             <p className="brand-name">BioNexus</p>
             <p className="brand-sub">AI-powered Biotechnology &amp; Bioinformatics Platform</p>
           </div>
-          <h1>Connecting Biology. Empowering Intelligence.</h1>
+          <h1>Connecting Bioinformatics. Empowering Intelligence.</h1>
           <p>BioNexus is an AI startup building tools for the biotechnology community.</p>
         </div>
       </div>
