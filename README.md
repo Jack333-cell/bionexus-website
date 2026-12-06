@@ -58,7 +58,20 @@ View sign-ups in Supabase → Table Editor → `waitlist`.
 3. **Data workflows** — NCBI BLAST, gene expression statistics (SciPy/statsmodels; DESeq2-style for counts), Plotly charts, PDF reports
 4. **Teams & paid tiers** — Supabase auth, saved projects, lab workspaces, paid/private AI models
 
-## Ownership
+## Licence
 
-© BioNexus. All rights reserved. External services (Gemini, NCBI, Supabase, Vercel) provide
-selected capabilities under their own terms; BioNexus owns this application code.
+Copyright © 2026 Jack Odoyo Otieno.
+
+BioNexus is free software, licensed under the **GNU Affero General Public License v3.0**
+(see [LICENSE](LICENSE)). You may use, study, modify, self-host and redistribute it.
+
+Because BioNexus is a network service, the AGPL adds one obligation beyond the GPL: if you
+run a **modified** version and make it available to others over a network, you must offer
+those users the corresponding source of your version.
+
+Commercial licensing on other terms is available — contact hello@bionexus.co.ke.
+
+External services (NCBI, EMBL-EBI, Ensembl, UniProt, Reactome, IEDB, PubChem, Vercel and
+others) are used under their own terms and are not covered by this licence. Third-party
+libraries keep their own licences; ESM-2 is MIT-licensed, Biopython is under the Biopython
+licence, and the NCBI AMRFinderPlus reference data is public domain.
