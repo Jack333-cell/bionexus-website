@@ -46,7 +46,7 @@ export default function Home() {
           <div>
             <div className="eyebrow">Biotechnology · Bioinformatics · AI</div>
             <h1>
-              Analyse biology with <em>real computation</em>. Understand it with AI.
+              Analyse bioinformatics with <em>real computation</em>. Understand it with AI.
             </h1>
             <p className="lead">
               BioNexus helps students, researchers, lecturers and laboratories analyse sequences and datasets,
