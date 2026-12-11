@@ -4,6 +4,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import PwaSetup from "./components/PwaSetup";
 import { site } from "./lib/site";
+import ConversionTag from "./components/ConversionTag";
 import { SiteStructuredData } from "./components/StructuredData";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <ConversionTag />
         <SiteStructuredData />
         <Header />
         <main>{children}</main>

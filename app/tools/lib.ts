@@ -1,5 +1,7 @@
 // Shared client helpers for the BioNexus tools.
 
+import { trackAnalysis } from "../lib/analytics";
+
 export class ApiError extends Error {
   details: string;
   status: number;
@@ -30,6 +32,11 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
       || (Array.isArray(body.detail) ? "Please check your input and try again." : "")
       || `Something went wrong (${res.status}). Please try again.`;
     throw new ApiError(msg, res.status, body.details || "");
+  }
+  // A successful POST means an analysis actually ran, which is the only thing
+  // worth counting as a conversion. GETs (examples, lookups) are not counted.
+  if (json !== undefined || rest.method === "POST") {
+    trackAnalysis(path.split("/")[0] || "unknown");
   }
   const type = res.headers.get("content-type") || "";
   return (type.includes("application/json") ? res.json() : res.blob()) as Promise<T>;

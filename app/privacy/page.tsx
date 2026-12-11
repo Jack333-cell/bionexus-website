@@ -56,6 +56,12 @@ export default function PrivacyPage() {
             <td>In server memory only, rolling one-hour window; cleared on restart</td>
           </tr>
           <tr>
+            <td>Cookies set by Google recording a visit and whether an analysis was then run</td>
+            <td>Google Ads tag (only while an advertising campaign is running)</td>
+            <td>Counting how many people who clicked an advert went on to use a tool</td>
+            <td>Per Google&rsquo;s own retention; no sequences or results are sent</td>
+          </tr>
+          <tr>
             <td>Standard technical logs (IP address, browser, pages, errors)</td>
             <td>Hosting providers</td>
             <td>Security and keeping the services running</td>
@@ -65,7 +71,9 @@ export default function PrivacyPage() {
       </table>
       <p>
         We rely on your <b>consent</b> (given when you submit a form or use the app), which you may withdraw at any
-        time. We do not sell personal data, use it for advertising, or use your scientific inputs to train AI models.
+        time. We never sell personal data, and we never use your scientific inputs to train AI models or for advertising.
+        If BioNexus is running a search advertising campaign, we measure how many visits led to an analysis being run
+        — see the Google Ads entries below. That measurement records that an analysis happened, never what it held.
       </p>
 
       <h2>3. Third parties that process data for us</h2>
@@ -77,6 +85,13 @@ export default function PrivacyPage() {
           results, abstract or PDF text, or your question) is sent to <b>Groq</b> and/or <b>Google (Gemini API)</b>.
           Groq’s terms state it does not train models on API inputs or outputs. Google’s free Gemini API tier may use
           submitted content to improve Google’s products. Your name and email are never sent to AI providers.
+        </li>
+        <li>
+          <b>Google Ads</b> — while an advertising campaign is running, Google&rsquo;s tag loads on this site and sets
+          cookies so Google can report how many advert clicks led to an analysis. It receives the fact that an analysis
+          ran and which tool it was, never your sequences, files or results. When no campaign is running the tag is not
+          loaded at all. You can opt out at{" "}
+          <a href="https://adssettings.google.com">adssettings.google.com</a>.
         </li>
         <li>
           <b>NCBI (US National Library of Medicine)</b> — receives your PubMed search terms and GenBank accession
