@@ -402,3 +402,30 @@ details.paper summary b, details.paper p { overflow-wrap: anywhere; }
 .tool-faq dd { margin: 4px 0 0; line-height: 1.6; }
 .tool-related { margin: 0 0 12px; padding-left: 18px; line-height: 1.7; }
 .tool-related li { margin-bottom: 4px; }
+
+/* ---- advertising consent banner ---- */
+.cookie-consent {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: min(680px, calc(100vw - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.cookie-consent-text { flex: 1 1 320px; min-width: 0; }
+.cookie-consent-text b { display: block; margin-bottom: 4px; }
+.cookie-consent-text p { margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+.cookie-consent-actions { display: flex; gap: 8px; flex: 0 0 auto; margin-left: auto; }
+@media (max-width: 520px) {
+  .cookie-consent { right: 8px; left: 8px; width: auto; bottom: 8px; padding: 14px; }
+  .cookie-consent-actions { width: 100%; margin-left: 0; }
+  .cookie-consent-actions .btn { flex: 1; }
+}

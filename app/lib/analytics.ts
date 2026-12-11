@@ -14,6 +14,22 @@ declare global {
 export const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "";
 export const ADS_LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL || "";
 
+export const CONSENT_KEY = "bnx-ads-consent";
+export const CONSENT_EVENT = "bnx-ads-consent-change";
+
+export type Consent = "granted" | "denied";
+
+/** The visitor's choice, or null if they have not been asked yet. */
+export function readConsent(): Consent | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = localStorage.getItem(CONSENT_KEY);
+    return v === "granted" || v === "denied" ? v : null;
+  } catch {
+    return null; // private mode or storage disabled: treat as not asked
+  }
+}
+
 /** Count one completed analysis. Safe to call when tracking is off. */
 export function trackAnalysis(tool: string) {
   if (!ADS_ID || !ADS_LABEL) return;

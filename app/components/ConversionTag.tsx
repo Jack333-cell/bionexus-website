@@ -1,14 +1,29 @@
 "use client";
 
 import Script from "next/script";
-import { ADS_ID } from "../lib/analytics";
+import { useEffect, useState } from "react";
+import { ADS_ID, CONSENT_EVENT, readConsent } from "../lib/analytics";
 
 /**
- * Loads the Google Ads tag, and only when NEXT_PUBLIC_GOOGLE_ADS_ID is set.
- * With no campaign running, no third-party script is loaded at all.
+ * Loads the Google Ads tag only when a campaign is configured AND the visitor
+ * has allowed it. Before that, no third-party script is fetched and no
+ * advertising cookie is set.
  */
 export default function ConversionTag() {
-  if (!ADS_ID) return null;
+  const [allowed, setAllowed] = useState(false);
+
+  useEffect(() => {
+    if (!ADS_ID) return;
+    setAllowed(readConsent() === "granted");
+    const onChange = (e: Event) => {
+      setAllowed((e as CustomEvent).detail === "granted");
+    };
+    window.addEventListener(CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(CONSENT_EVENT, onChange);
+  }, []);
+
+  if (!ADS_ID || !allowed) return null;
+
   return (
     <>
       <Script
@@ -20,6 +35,7 @@ export default function ConversionTag() {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 window.gtag = gtag;
+gtag('consent', 'default', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'denied', analytics_storage: 'denied' });
 gtag('js', new Date());
 gtag('config', '${ADS_ID}', { anonymize_ip: true });`}
       </Script>
