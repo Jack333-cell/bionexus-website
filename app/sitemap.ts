@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { programs } from "./tools/blast/programs";
 import { calculators } from "./tools/protein/calculators";
 import { features } from "./lib/content";
 import { site } from "./lib/site";
@@ -20,6 +21,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Named single-property calculators. People search for these by name, so
     // they are listed in their own right rather than only via /tools/protein.
     ...calculators.map((c) => page(`/tools/protein/${c.slug}`, 0.7, "monthly")),
+    // Named BLAST programs, for the same reason.
+    ...programs.map((x) => page(`/tools/blast/${x.slug}`, 0.7, "monthly")),
     page("/feedback", 0.3, "yearly"),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
