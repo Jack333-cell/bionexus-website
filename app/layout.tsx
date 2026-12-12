@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
+
+// Self-hosted at build time. Google Fonts over a <link> cost a render-blocking
+// round trip to fonts.googleapis.com before any text could paint; serving the
+// woff2 from our own origin removes that request and both preconnects.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], display: "swap", variable: "--font-fraunces" });
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import PwaSetup from "./components/PwaSetup";
@@ -33,15 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;600;700&display=swap"
-        />
-      </head>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
       <body>
         <ConversionTag />
         <CookieConsent />
